@@ -1,11 +1,16 @@
 import { useState } from "react";
+import type { MouseEvent } from "react";
 import { dialable } from "../lib/phone";
 
-// Di laptop sering tidak ada aplikasi telepon, jadi nomor yang ditekan sekalian disalin.
+// Di HP nomor langsung membuka aplikasi telepon. Di laptop tautan tel: tidak jelas arahnya,
+// jadi nomornya hanya disalin.
 export default function useCopyNumber() {
   const [copied, setCopied] = useState("");
+  const [canCall] = useState(() => window.matchMedia("(pointer: coarse)").matches);
 
-  function copyNumber(value: string) {
+  function pressNumber(event: MouseEvent, value: string) {
+    if (canCall) return;
+    event.preventDefault();
     const number = dialable(value);
     void navigator.clipboard?.writeText(number).then(
       () => setCopied(number),
@@ -13,5 +18,5 @@ export default function useCopyNumber() {
     );
   }
 
-  return { copied, copyNumber };
+  return { copied, canCall, pressNumber };
 }

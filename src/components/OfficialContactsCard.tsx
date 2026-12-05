@@ -35,7 +35,7 @@ export default function OfficialContactsCard({
   emptyText = "Belum ada kontak resmi dari hasil analisis.",
   title = "Kontak Resmi",
 }: OfficialContactsCardProps) {
-  const { copied, copyNumber } = useCopyNumber();
+  const { copied, canCall, pressNumber } = useCopyNumber();
   const list = (contacts?.length ? contacts : primary ? [primary] : []).filter(
     (item): item is OfficialContact => Boolean(item && item.name),
   );
@@ -73,13 +73,15 @@ export default function OfficialContactsCard({
                 {contact.phone && phone && (
                   <a
                     href={`tel:${phone}`}
-                    onClick={() => copyNumber(phone)}
+                    onClick={(event) => pressNumber(event, phone)}
+                    title={canCall ? "Telepon" : "Salin nomor"}
                     className="flex items-center gap-2 text-[12px] font-semibold text-[#446685] hover:text-[#1E40AF]"
                   >
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FDECEC] text-[#E5484D]">
                       <PhoneIcon className="h-3 w-3" />
                     </span>
                     <span className="wrap-break-words">{displayPhone(contact.phone)}</span>
+                    {!canCall && <span className="font-medium text-[#5B6B7C] underline">Salin</span>}
                   </a>
                 )}
 
@@ -151,7 +153,7 @@ export default function OfficialContactsCard({
 
       {copied && (
         <p role="status" className="text-[12px] leading-relaxed text-[#3F4E5E]">
-          Nomor {displayPhone(copied)} disalin. Kalau panggilan tidak terbuka, hubungi dari ponselmu.
+          Nomor {displayPhone(copied)} sudah disalin. Telepon dari ponselmu.
         </p>
       )}
     </div>

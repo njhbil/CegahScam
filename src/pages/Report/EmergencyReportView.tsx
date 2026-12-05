@@ -245,10 +245,13 @@ type ReportCopy = {
   steps: ActionStep[];
   contact: OfficialContact;
   contactNote: string;
+  sites: { name: string; url: string; use: string }[];
   formPath: string;
   mascot: string;
   speech: string;
 };
+
+const NUMBER_SITE = { name: "aduannomor.id", url: "https://aduannomor.id", use: "Laporkan nomor telepon atau SMS penipu" };
 
 const REPORT_COPY: Record<ReportKind, ReportCopy> = {
   data: {
@@ -278,6 +281,10 @@ const REPORT_COPY: Record<ReportKind, ReportCopy> = {
       name: "Kementerian Komunikasi dan Digital (Komdigi)",
       phone: "159",
     },
+    sites: [
+      { name: "aduankonten.id", url: "https://aduankonten.id", use: "Laporkan akun, tautan, atau konten penipuan" },
+      NUMBER_SITE,
+    ],
     contactNote:
       "Pastikan hanya menghubungi kanal resmi. Jangan pernah mengirimkan OTP atau kata sandi kepada pihak mana pun.",
     formPath: "/emergency/data",
@@ -310,6 +317,10 @@ const REPORT_COPY: Record<ReportKind, ReportCopy> = {
     contact: {
       name: "Kontak bank belum tersedia dari hasil analisis",
     },
+    sites: [
+      { name: "cekrekening.id", url: "https://cekrekening.id", use: "Laporkan rekening tujuan penipuan" },
+      NUMBER_SITE,
+    ],
     contactNote:
       "Gunakan kanal resmi bank yang dianalisis. Jangan pernah mengirimkan OTP atau PIN kepada pihak mana pun.",
     formPath: "/emergency/financial",
@@ -518,7 +529,7 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
   const mainPhone = dialable(mainContact?.phone);
   const mainWhatsapp = dialable(mainContact?.whatsapp);
   const mainEmail = mainContact?.email?.trim() ?? "";
-  const { copied: copiedNumber, copyNumber } = useCopyNumber();
+  const { copied: copiedNumber, canCall, pressNumber } = useCopyNumber();
 
   const shareLink = `https://wa.me/?text=${encodeURIComponent(message)}`;
 
@@ -793,7 +804,7 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
                           {phone && (
                             <a
                               href={`tel:${dialable(phone)}`}
-                              onClick={() => copyNumber(dialable(phone))}
+                              onClick={(event) => pressNumber(event, phone)}
                               className="text-[13px] font-semibold text-[#52789A] hover:underline"
                             >
                               {displayPhone(phone)}
@@ -852,8 +863,8 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
               {mainContact && (
                 <div className="mt-auto flex flex-col gap-2">
                   {mainPhone && (
-                    <a href={`tel:${mainPhone}`} onClick={() => copyNumber(mainPhone)} className={CONTACT_BUTTON}>
-                      Telepon {displayPhone(mainPhone)}
+                    <a href={`tel:${mainPhone}`} onClick={(event) => pressNumber(event, mainPhone)} className={CONTACT_BUTTON}>
+                      {canCall ? "Telepon" : "Salin nomor"} {displayPhone(mainPhone)}
                     </a>
                   )}
                   {whatsappUrl(mainWhatsapp) && (
@@ -876,12 +887,29 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
                   )}
                   {copiedNumber && (
                     <p role="status" className="text-center text-[12px] text-[#3F4E5E]">
-                      Nomor {displayPhone(copiedNumber)} disalin. Kalau panggilan tidak terbuka, hubungi dari ponselmu.
+                      Nomor {displayPhone(copiedNumber)} sudah disalin. Telepon dari ponselmu.
                     </p>
                   )}
                 </div>
               )}
             </div>
+
+            <h3 className="mt-4 text-[13px] font-bold text-[#26384A]">Lapor lewat situs resmi</h3>
+            <ul className="mt-2 flex flex-col gap-2">
+              {copy.sites.map((site) => (
+                <li key={site.url}>
+                  <a
+                    href={site.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block rounded-xl border border-[#D7E1EA] px-4 py-2.5 transition-colors hover:border-[#2b86c4] hover:bg-[#F3F9FD] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#47a8e4]/25"
+                  >
+                    <span className="block text-[13px] font-semibold text-[#1F6FA8]">{site.name}</span>
+                    <span className="block text-[12px] text-[#3F4E5E]">{site.use}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
 
             <p className="mt-3 text-[12px] leading-relaxed text-[#98A2B3]">
               {copy.contactNote}
