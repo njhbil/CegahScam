@@ -1,4 +1,5 @@
-import { displayPhone } from "../lib/phone";
+import useCopyNumber from "../hooks/useCopyNumber";
+import { dialable, displayPhone, whatsappUrl } from "../lib/phone";
 
 export type OfficialContact = {
   name: string;
@@ -15,15 +16,6 @@ type OfficialContactsCardProps = {
   emptyText?: string;
   title?: string;
 };
-
-function onlyDigits(value: string) {
-  return value.replace(/\D/g, "");
-}
-
-function toWaNumber(value: string) {
-  const digits = onlyDigits(value);
-  return digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
-}
 
 function instagramUrl(value: string) {
   const handle = value.trim().replace(/^@/, "").replace(/\s+/g, "");
@@ -43,6 +35,7 @@ export default function OfficialContactsCard({
   emptyText = "Belum ada kontak resmi dari hasil analisis.",
   title = "Kontak Resmi",
 }: OfficialContactsCardProps) {
+  const { copied, copyNumber } = useCopyNumber();
   const list = (contacts?.length ? contacts : primary ? [primary] : []).filter(
     (item): item is OfficialContact => Boolean(item && item.name),
   );
@@ -56,8 +49,8 @@ export default function OfficialContactsCard({
       ) : (
         <ul className="flex flex-col gap-4">
           {list.map((contact, index) => {
-            const phoneDigits = onlyDigits(contact.phone ?? "");
-            const waDigits = onlyDigits(contact.whatsapp ?? "");
+            const phone = dialable(contact.phone);
+            const waUrl = whatsappUrl(contact.whatsapp);
             const igUrl = contact.instagram
               ? instagramUrl(contact.instagram)
               : undefined;
@@ -77,9 +70,10 @@ export default function OfficialContactsCard({
                   </p>
                 )}
 
-                {contact.phone && (
+                {contact.phone && phone && (
                   <a
-                    href={`tel:${phoneDigits}`}
+                    href={`tel:${phone}`}
+                    onClick={() => copyNumber(phone)}
                     className="flex items-center gap-2 text-[12px] font-semibold text-[#446685] hover:text-[#1E40AF]"
                   >
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FDECEC] text-[#E5484D]">
@@ -89,9 +83,9 @@ export default function OfficialContactsCard({
                   </a>
                 )}
 
-                {contact.whatsapp && waDigits.length >= 8 && (
+                {contact.whatsapp && waUrl && (
                   <a
-                    href={`https://wa.me/${toWaNumber(contact.whatsapp)}`}
+                    href={waUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center gap-2 text-[12px] font-semibold text-[#1F7A53] hover:underline"
@@ -153,6 +147,12 @@ export default function OfficialContactsCard({
             );
           })}
         </ul>
+      )}
+
+      {copied && (
+        <p role="status" className="text-[12px] leading-relaxed text-[#3F4E5E]">
+          Nomor {displayPhone(copied)} disalin. Kalau panggilan tidak terbuka, hubungi dari ponselmu.
+        </p>
       )}
     </div>
   );

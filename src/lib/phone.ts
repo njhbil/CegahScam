@@ -12,3 +12,18 @@ export function toLocalPhone(value: string): string {
 export function displayPhone(value: string): string {
   return value.trim().replace(/^\+?62[\s-]?(?=\d)/, "0");
 }
+
+// Satu kolom kadang berisi beberapa nomor ("159 / 021-1234"); yang dihubungi nomor pertama.
+// Hasilnya kosong kalau tidak ada nomor yang bisa ditekan.
+export function dialable(value?: string | null): string {
+  const first = (value ?? "").split(/\/|,|;|\batau\b/i)[0].trim();
+  const digits = first.replace(/\D/g, "");
+  if (digits.length < 3) return "";
+  return first.startsWith("+") ? `+${digits}` : digits;
+}
+
+export function whatsappUrl(value?: string | null): string {
+  const digits = dialable(value).replace(/\D/g, "");
+  if (digits.length < 8) return "";
+  return `https://wa.me/${digits.startsWith("0") ? `62${digits.slice(1)}` : digits}`;
+}

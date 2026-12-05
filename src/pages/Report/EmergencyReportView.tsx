@@ -4,20 +4,16 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/auth";
 import { writeDraft } from "../../lib/draft";
 import { missingReportFields, readProfile } from "../../lib/profile";
-import { POPUP_ROBOT, showPopup } from "../../utils/popup";
+import { POPUP_ROBOT, confirmPopup, showPopup } from "../../utils/popup";
 import BackLink from "../../components/BackLink";
 import EmergencyHook from "../../components/EmergencyHook";
 import Robot from "../../components/Robot";
 import robotLetter from "../../assets/Robots/robot-amplop.webp";
 import robotMagnifier from "../../assets/Robots/robot-detektif.webp";
-import {
-  buildDetailsHtml,
-  buildParagraphHtml,
-  escapeHtml,
-  printReportDocument,
-} from "../../lib/reportDocument";
+import { printLetter } from "../../lib/letterDocument";
 import type { ReportDetailRow } from "../../lib/reportDocument";
-import { displayPhone } from "../../lib/phone";
+import { dialable, displayPhone, whatsappUrl } from "../../lib/phone";
+import useCopyNumber from "../../hooks/useCopyNumber";
 import usePageTitle from "../../hooks/usePageTitle";
 import { markRevision } from "../../lib/quota";
 import { loadEvidence, newEvidenceId, saveEvidence } from "../../lib/evidenceStore";
@@ -322,13 +318,11 @@ const REPORT_COPY: Record<ReportKind, ReportCopy> = {
   },
 };
 
-function onlyDigits(value: string) {
-  return value.replace(/\D/g, "");
-}
+const CONTACT_BUTTON =
+  "rounded-2xl bg-[#2b86c4] px-4 py-2.5 text-center text-[13px] font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#47a8e4] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#47a8e4]/25";
 
-function toWaNumber(value: string) {
-  const digits = onlyDigits(value);
-  return digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+function isReachable(item: OfficialContact) {
+  return Boolean(dialable(item.phone) || dialable(item.whatsapp) || item.email?.trim());
 }
 
 function instagramUrl(value: string) {
@@ -347,7 +341,8 @@ function formalizeReportText(value: string) {
   return value
     .replace(/\bpelapor\b/gi, "saya")
     .replace(/\bkamu\b/gi, "saya")
-    .replace(/\bAnda\b/g, "saya");
+    .replace(/\bAnda\b/g, "saya")
+    .replace(/(^|[.!?]\s+)saya\b/g, "$1Saya");
 }
 
 function getReportSummary(
@@ -394,7 +389,11 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
   const [evidence, setEvidence] = useState<Evidence | null>(null);
   const [evidenceLoading, setEvidenceLoading] = useState(Boolean(buktiId));
   const detailRows = buildDetailRows(
-    form && evidence ? { ...form, bukti: evidence.name } : form,
+    form && evidence
+      ? { ...form, bukti: evidence.name }
+      : form?.bukti && !evidenceLoading
+        ? { ...form, bukti: `${form.bukti} (foto belum dilampirkan)` }
+        : form,
     kind,
   );
 
@@ -433,10 +432,12 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
 
   usePageTitle(`Laporan ${copy.label} - CegahScam`);
 
-  const summary = getReportSummary(
-    data?.ai_kronologi || data?.emergencyResponse,
-    copy.summary,
-  );
+  const aiSummary = data?.ai_kronologi || data?.emergencyResponse;
+  const ownStory = form?.detailKronologi?.trim();
+  const summary =
+    ownStory && (!aiSummary || /\[mock mode\]/i.test(aiSummary))
+      ? ownStory
+      : getReportSummary(aiSummary, copy.summary);
   const steps = data?.langkah_penanganan?.length
     ? data.langkah_penanganan
     : copy.steps;
@@ -460,10 +461,14 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
     kind === "financial"
       ? analyzedBankContact ?? copy.contact
       : data?.official_contact ?? copy.contact;
-  const contactPhone = contact.phone?.trim() ?? "";
-  const contactList = (
+  const listedContacts = (
     data?.official_contacts?.length ? data.official_contacts : [contact]
   ).filter((item): item is OfficialContact => Boolean(item && item.name));
+  // Kalau tidak ada satu pun yang bisa dihubungi, tambahkan kanal bawaan (mis. Komdigi 159).
+  const contactList =
+    listedContacts.some(isReachable) || !isReachable(copy.contact)
+      ? listedContacts
+      : [...listedContacts, copy.contact];
 
   const letter = {
     recipient:
@@ -509,13 +514,12 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
     letter.signer,
   ].join("\n");
 
-  const contactDigits = onlyDigits(contact.whatsapp || contactPhone);
-  const contactIsChat = contactDigits.length >= 8;
-  const contactLink = contactDigits
-    ? contactIsChat
-      ? `https://wa.me/${toWaNumber(contactDigits)}?text=${encodeURIComponent(message)}`
-      : `tel:${contactDigits}`
-    : undefined;
+  const mainContact = contactList.find(isReachable);
+  const mainPhone = dialable(mainContact?.phone);
+  const mainWhatsapp = dialable(mainContact?.whatsapp);
+  const mainEmail = mainContact?.email?.trim() ?? "";
+  const { copied: copiedNumber, copyNumber } = useCopyNumber();
+
   const shareLink = `https://wa.me/?text=${encodeURIComponent(message)}`;
 
   async function handleCopy() {
@@ -544,11 +548,21 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
       return;
     }
 
+    if (!evidence) {
+      const proceed = await confirmPopup({
+        robot: POPUP_ROBOT.mikir,
+        title: "Foto bukti belum terlampir",
+        text: "Surat akan dibuat tanpa foto. Kalau fotonya mau ikut, pilih Batal lalu tekan \"Lampirkan foto\" di bagian Lampiran Bukti.",
+        confirmText: "Cetak tanpa foto",
+      });
+      if (!proceed) return;
+    }
+
     const reporterRows: ReportDetailRow[] = [
       { label: "Nama Lengkap", value: profile.nama },
       { label: "Nomor Telepon", value: profile.telepon },
-      ...(profile.email ? [{ label: "Email", value: profile.email }] : []),
-      ...(profile.status ? [{ label: "Status", value: profile.status }] : []),
+      { label: "Email", value: profile.email ?? "" },
+      { label: "Status", value: profile.status ?? "" },
       {
         label: "Alamat",
         value: `${profile.alamat}, ${profile.kota}, ${profile.provinsi} ${profile.kodePos}`,
@@ -559,75 +573,32 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
     const generatedDate = new Intl.DateTimeFormat("id-ID", {
       dateStyle: "long",
     }).format(now);
-    const reportCode = `CS-${now.toISOString().slice(0, 10).replaceAll("-", "")}-${kind.toUpperCase()}`;
+    const localDay = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+    const reportCode = `CS-${localDay}-${kind.toUpperCase()}`;
 
-    printReportDocument({
+    printLetter({
       windowTitle: `Laporan ${copy.label} - CegahScam`,
       documentCode: reportCode,
-      kicker: "Laporan Darurat",
-      heading: `Laporan Dugaan ${copy.label}`,
-      subtitle:
-        "Disusun berdasarkan informasi dan bukti digital yang disampaikan pelapor melalui platform CegahScam.",
-      hero: {
-        label: "Jenis Laporan",
-        value: copy.label,
-        caption: "Siap disampaikan kepada pihak berwenang",
-        chips: [
-          { label: "Dibuat", value: generatedDate },
-          { label: "Status", value: "Diajukan" },
-        ],
-      },
-      leadHtml: `${escapeHtml(letter.recipient)}<br />Dengan hormat,<br /><br />${escapeHtml(
-        letter.opening,
-      )}`,
-      sections: [
-        {
-          title: "Identitas Pelapor",
-          html: buildDetailsHtml(reporterRows),
-        },
-        ...(detailRows.length
-          ? [
-              {
-                title: "Identitas Kejadian",
-                html: buildDetailsHtml(detailRows),
-              },
-            ]
-          : []),
-        {
-          title: "Kronologi Kejadian",
-          html: buildParagraphHtml(summary),
-        },
-        ...(evidence
-          ? [
-              {
-                title: "Lampiran Bukti",
-                html: `<figure class="evidence"><img src="${evidence.dataUrl}" alt="Bukti yang dilampirkan pelapor" /><figcaption>${escapeHtml(
-                  evidence.name,
-                )}</figcaption></figure>`,
-              },
-            ]
-          : []),
-        {
-          title: "Permohonan Tindak Lanjut",
-          html: buildParagraphHtml(letter.request),
-        },
-      ],
-      noticeHtml: `<strong>Catatan:</strong> Dokumen ini dihasilkan otomatis oleh CegahScam berdasarkan keterangan pelapor dan belum diverifikasi oleh pihak berwenang.`,
+      title: `Laporan Dugaan ${copy.label}`,
+      subject: `Pengaduan dugaan ${copy.label.toLowerCase()}`,
+      recipient:
+        kind === "financial" && analyzedBankContact?.name
+          ? analyzedBankContact.name
+          : "Pihak yang Berwenang",
+      opening: "Saya yang bertanda tangan di bawah ini:",
+      reporter: reporterRows,
+      incidentIntro: `Dengan ini menyampaikan laporan dugaan ${copy.label.toLowerCase()} yang saya alami, dengan rincian sebagai berikut:`,
+      // Lampiran sudah disebut di kepala surat.
+      incident: detailRows.filter((row) => row.label !== "Lampiran Bukti"),
+      chronology: summary,
+      request: evidence
+        ? "Saya memohon agar laporan ini dapat ditindaklanjuti sesuai prosedur yang berlaku, termasuk pemeriksaan terhadap pihak yang diduga melakukan tindakan tersebut. Foto bukti saya sertakan pada lampiran surat ini."
+        : letter.request,
       closing: letter.closing,
-      signatureLeft: {
-        label: "Disusun oleh",
-        value: letter.signer,
-        note: "Nama & tanda tangan",
-      },
-      signatureRight: {
-        label: "Tanggal",
-        value: generatedDate,
-        note: reportCode,
-      },
-      footerLeft: `<strong>CegahScam</strong> &middot; Kenali. Pahami. Hadapi.`,
-      footerRight: `Dokumen dibuat otomatis oleh sistem &middot; ${escapeHtml(
-        reportCode,
-      )}`,
+      place: profile.kota,
+      date: generatedDate,
+      signer: letter.signer,
+      attachment: evidence ? { dataUrl: evidence.dataUrl, name: evidence.name } : null,
     });
   }
 
@@ -821,7 +792,8 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
                           <p className="font-bold text-[#26384A]">{item.name}</p>
                           {phone && (
                             <a
-                              href={`tel:${onlyDigits(phone)}`}
+                              href={`tel:${dialable(phone)}`}
+                              onClick={() => copyNumber(dialable(phone))}
                               className="text-[13px] font-semibold text-[#52789A] hover:underline"
                             >
                               {displayPhone(phone)}
@@ -829,7 +801,7 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
                           )}
                           {wa && (
                             <a
-                              href={`https://wa.me/${toWaNumber(wa)}`}
+                              href={whatsappUrl(wa)}
                               target="_blank"
                               rel="noreferrer"
                               className="text-[13px] font-semibold text-[#1F7A53] hover:underline"
@@ -877,15 +849,37 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
                 })}
               </ul>
 
-              {contactLink && (
-                <a
-                  href={contactLink}
-                  target={contactIsChat ? "_blank" : undefined}
-                  rel="noreferrer"
-                  className="mt-auto rounded-2xl bg-[#2b86c4] px-4 py-2 text-center text-[13px] font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#47a8e4]"
-                >
-                  Hubungi
-                </a>
+              {mainContact && (
+                <div className="mt-auto flex flex-col gap-2">
+                  {mainPhone && (
+                    <a href={`tel:${mainPhone}`} onClick={() => copyNumber(mainPhone)} className={CONTACT_BUTTON}>
+                      Telepon {displayPhone(mainPhone)}
+                    </a>
+                  )}
+                  {whatsappUrl(mainWhatsapp) && (
+                    <a
+                      href={`${whatsappUrl(mainWhatsapp)}?text=${encodeURIComponent(message)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={CONTACT_BUTTON}
+                    >
+                      Kirim lewat WhatsApp
+                    </a>
+                  )}
+                  {!mainPhone && !mainWhatsapp && mainEmail && (
+                    <a
+                      href={`mailto:${mainEmail}?subject=${encodeURIComponent(`Laporan ${copy.label}`)}&body=${encodeURIComponent(message)}`}
+                      className={CONTACT_BUTTON}
+                    >
+                      Kirim email
+                    </a>
+                  )}
+                  {copiedNumber && (
+                    <p role="status" className="text-center text-[12px] text-[#3F4E5E]">
+                      Nomor {displayPhone(copiedNumber)} disalin. Kalau panggilan tidak terbuka, hubungi dari ponselmu.
+                    </p>
+                  )}
+                </div>
               )}
             </div>
 

@@ -1,5 +1,5 @@
 import { showPdfCreated } from "../utils/popup";
-import { displayPhone } from "./phone";
+import { dialable, displayPhone, whatsappUrl } from "./phone";
 
 export type ReportContact = {
   name: string;
@@ -120,11 +120,18 @@ export function buildDetailsHtml(rows: ReportDetailRow[]) {
 export function buildContactsHtml(contacts: ReportContact[]) {
   return contacts
     .map((item) => {
+      // Tautan tetap bisa ditekan di berkas PDF.
+      const link = (href: string, text: string) => `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`;
       const details: string[] = [];
-      if (item.phone) details.push(`Telp. ${escapeHtml(displayPhone(item.phone))}`);
-      if (item.whatsapp) details.push(`WhatsApp ${escapeHtml(displayPhone(item.whatsapp))}`);
-      if (item.email) details.push(escapeHtml(item.email));
-      if (item.instagram) details.push(escapeHtml(item.instagram));
+      const phone = dialable(item.phone);
+      if (item.phone) details.push(phone ? link(`tel:${phone}`, `Telp. ${displayPhone(item.phone)}`) : escapeHtml(item.phone));
+      const wa = whatsappUrl(item.whatsapp);
+      if (item.whatsapp) details.push(wa ? link(wa, `WhatsApp ${displayPhone(item.whatsapp)}`) : escapeHtml(item.whatsapp));
+      if (item.email) details.push(link(`mailto:${item.email}`, item.email));
+      if (item.instagram) {
+        const handle = item.instagram.trim().replace(/^@/, "").replace(/\s+/g, "");
+        details.push(link(`https://instagram.com/${handle}`, item.instagram));
+      }
       if (item.twitter) details.push(escapeHtml(item.twitter));
 
       return `
@@ -246,6 +253,7 @@ const REPORT_CSS = `
 
   .foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 30px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 6.4pt; color: var(--faint); }
   a { color: inherit; text-decoration: none; }
+  .contact-detail a { color: var(--blue); text-decoration: underline; }
 
   @media print {
     body { background: #fff; }
@@ -386,7 +394,11 @@ export function renderReportDocument(options: ReportDocumentOptions): string {
 }
 
 export function printReportDocument(options: ReportDocumentOptions): void {
-  const html = renderReportDocument(options);
+  printHtml(renderReportDocument(options));
+}
+
+// Membuka jendela cetak setelah huruf dan gambar siap.
+export function printHtml(html: string): void {
   const printWindow = window.open("", "_blank", "width=900,height=1000");
 
   if (!printWindow) {
