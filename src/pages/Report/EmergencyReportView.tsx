@@ -1,7 +1,7 @@
 import { platformLabel } from "../../lib/platforms";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/auth";
 import { writeDraft } from "../../lib/draft";
 import { missingReportFields, readProfile } from "../../lib/profile";
 import { POPUP_ROBOT, showPopup } from "../../utils/popup";

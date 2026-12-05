@@ -10,7 +10,7 @@ import authRouter from "./routes/auth.routes";
 import emergencyRouter from "./routes/emergency.router";
 import supportRouter from "./routes/support.routes";
 import type { User } from "./lib/auth";
-import { useQuota } from "./middleware/quota";
+import { quotaGuard } from "./middleware/quota";
 import { rateLimit, requireAuth, sameSiteOnly, securityHeaders } from "./middleware/security";
 
 const app = express();
@@ -46,8 +46,8 @@ const aiGuard = [requireAuth, aiPerMinute, aiPerDay];
 // Routes
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 app.use("/api/auth", authRouter);
-app.use("/api/analysis", aiGuard, useQuota("analysis"), analysisRouter);
-app.use("/api/emergency", aiGuard, useQuota("emergency"), emergencyRouter);
+app.use("/api/analysis", aiGuard, quotaGuard("analysis"), analysisRouter);
+app.use("/api/emergency", aiGuard, quotaGuard("emergency"), emergencyRouter);
 app.use("/api/support", supportRouter);
 
 // Hasil `npm run build` frontend disajikan dari server yang sama (satu domain).

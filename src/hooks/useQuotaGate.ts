@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import { clearRevision, fetchQuota, isRevision, notifyQuota, remaining } from "../lib/quota";
 import type { QuotaKind } from "../lib/quota";
 import { showQuotaPopup } from "../utils/popup";

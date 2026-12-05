@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 
 // Halaman masuk dan daftar hanya untuk yang belum login.
 export default function GuestOnly() {

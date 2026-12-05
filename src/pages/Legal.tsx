@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import LegalDocument from "../components/LegalDocument";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import {
   LEGAL_STATUS,
   LEGAL_UPDATED,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import { QUOTA_EVENT, fetchQuota } from "../lib/quota";
 import type { Quota } from "../lib/quota";
 

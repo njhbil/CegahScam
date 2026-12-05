@@ -1,21 +1,7 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { fetchSessionUser, logoutAccount } from "../lib/accounts";
 import { SESSION_EXPIRED_EVENT } from "../lib/apiResponse";
-
-type AuthContextType = {
-  IsLoggedIn: boolean;
-  username: string | null;
-  avatar: string;
-  photo: string | null;
-  login: (username: string) => void;
-  logout: () => void;
-  setAvatar: (id: string) => void;
-  setPhoto: (dataUrl: string | null) => void;
-};
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export const LOGGED_OUT_KEY = "cegahscam:logged-out";
+import { AuthContext, LOGGED_OUT_KEY } from "./auth";
 
 const photoKey = (username: string) =>
   `cegahscam:photo:${username.trim().toLowerCase()}`;
@@ -130,14 +116,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth harus digunakan di dalam AuthProvider");
-  }
-
-  return context;
 }

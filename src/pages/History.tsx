@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import BackLink from "../components/BackLink";
 import robotTidur from "../assets/Robots/robot-tidur.webp";
 import {

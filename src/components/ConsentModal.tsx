@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import LegalDocument from "./LegalDocument";
 import { privacySections, termsSections } from "../lib/legalContent";
 
@@ -8,11 +8,12 @@ type ConsentModalProps = {
   onContinue: () => void;
 };
 
-export default function ConsentModal({
-  isOpen,
-  onClose,
-  onContinue,
-}: ConsentModalProps) {
+// Isinya baru dipasang saat dibuka, jadi persetujuan dan posisi gulir selalu mulai dari awal.
+export default function ConsentModal({ isOpen, ...props }: ConsentModalProps) {
+  return isOpen ? <ConsentDialog {...props} /> : null;
+}
+
+function ConsentDialog({ onClose, onContinue }: Omit<ConsentModalProps, "isOpen">) {
   const [hasRead, setHasRead] = useState(false);
   const [agree, setAgree] = useState(false);
   const documentRef = useRef<HTMLDivElement>(null);
@@ -26,19 +27,6 @@ export default function ConsentModal({
 
     if (reachedBottom) setHasRead(true);
   };
-
-  // Reset persetujuan setiap kali modal dibuka
-  useEffect(() => {
-    if (!isOpen) return;
-
-    setHasRead(false);
-    setAgree(false);
-
-    const element = documentRef.current;
-    if (element) element.scrollTop = 0;
-  }, [isOpen]);
-
-  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#183B56]/50 p-3 backdrop-blur-sm md:p-5">

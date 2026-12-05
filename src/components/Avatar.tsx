@@ -1,4 +1,4 @@
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import { AVATARS } from "../lib/avatars";
 import type { AvatarId } from "../lib/avatars";
 

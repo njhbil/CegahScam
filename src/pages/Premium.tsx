@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import BackLink from "../components/BackLink";
 import perisai from "../assets/Robots/robot-perisai.webp";
 import usePageTitle from "../hooks/usePageTitle";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 
 // Rancangan paket. Harga dan isi masih bisa berubah sebelum pembayaran dibuka.
 type Billing = "bulanan" | "tahunan";

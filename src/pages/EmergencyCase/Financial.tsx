@@ -16,7 +16,7 @@ import useQuotaGate from "../../hooks/useQuotaGate";
 import { errorMessage, readApiResponse } from "../../lib/apiResponse";
 import { shorten } from "../../lib/history";
 import { newEvidenceId, saveEvidence } from "../../lib/evidenceStore";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/auth";
 
 type FinancialDraft = {
   jenisBank: string;

@@ -9,10 +9,12 @@ export const PLATFORMS = [
   { value: "instagram", label: "Instagram" },
   { value: "tiktok", label: "TikTok" },
   { value: "facebook", label: "Facebook" },
+  { value: "shopee", label: "Shopee" },
+  { value: "tokopedia", label: "Tokopedia" },
+  { value: "lazada", label: "Lazada" },
   { value: "sms", label: "SMS" },
   { value: "telepon", label: "Telepon" },
   { value: "email", label: "Email" },
-  { value: "marketplace", label: "Marketplace" },
 ] as const;
 
 export const isListedPlatform = (value: string) => PLATFORMS.some((item) => item.value === value);

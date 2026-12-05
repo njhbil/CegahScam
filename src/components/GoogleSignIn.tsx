@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import { loginWithGoogle } from "../lib/accounts";
 import { errorMessage } from "../lib/apiResponse";
 import { greetingName, readProfile, writeProfile } from "../lib/profile";

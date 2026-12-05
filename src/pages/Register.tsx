@@ -18,7 +18,7 @@ import robot from "../assets/Robots/robot-senang.webp";
 import { toLocalPhone } from "../lib/phone";
 import { registerAccount } from "../lib/accounts";
 import { errorMessage } from "../lib/apiResponse";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 
 export default function Register() {
   const navigate = useNavigate();

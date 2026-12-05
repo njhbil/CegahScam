@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import useQuota from "../hooks/useQuota";
 import { FREE_LIMITS, QUOTA_LABEL, remaining, resetDateLabel } from "../lib/quota";
 import type { QuotaKind } from "../lib/quota";

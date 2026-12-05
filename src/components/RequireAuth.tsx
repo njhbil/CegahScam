@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { LOGGED_OUT_KEY, useAuth } from "../context/AuthContext";
+import { LOGGED_OUT_KEY, useAuth } from "../context/auth";
 
 // Halaman di dalam wrapper ini hanya bisa dibuka setelah login.
 export default function RequireAuth() {
