@@ -20,6 +20,19 @@ const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 128;
 const WRONG_LOGIN = "Username atau kata sandi salah. Periksa kembali lalu coba lagi.";
 
+// Bukti bahwa pemilik akun Google ada di depan layar sekarang, bukan sekadar memegang sesi.
+const GOOGLE_PROOF_MS = 10 * 60 * 1000;
+
+const isFreshOwner = async (idToken: string, googleSub: string | null) => {
+  if (!idToken || !googleSub) return false;
+  try {
+    const profile = await verifyGoogleToken(idToken);
+    return profile?.sub === googleSub && Date.now() - profile.issuedAt < GOOGLE_PROOF_MS;
+  } catch {
+    return false;
+  }
+};
+
 const passwordProblem = (password: string) => {
   if (password.length < MIN_PASSWORD) return `Kata sandi minimal ${MIN_PASSWORD} karakter.`;
   if (password.length > MAX_PASSWORD) return `Kata sandi maksimal ${MAX_PASSWORD} karakter.`;
@@ -129,9 +142,15 @@ export const changePassword = async (req: Request, res: Response) => {
   if (problem) return res.status(400).json({ message: problem });
 
   const stored = findUser(user.username);
-  // Akun Google yang belum punya kata sandi boleh membuatnya tanpa kata sandi lama.
-  if (!stored || (stored.passwordHash && !(await checkPassword(current, stored.passwordHash)))) {
-    return res.status(400).json({ message: "Kata sandi lama salah." });
+  if (!stored) return res.status(400).json({ message: "Akun tidak ditemukan." });
+
+  if (stored.passwordHash) {
+    if (!(await checkPassword(current, stored.passwordHash))) {
+      return res.status(400).json({ message: "Kata sandi lama salah." });
+    }
+  } else if (!(await isFreshOwner(String(req.body?.credential ?? ""), stored.googleSub))) {
+    // Belum ada kata sandi lama, jadi identitas dibuktikan ulang lewat Google.
+    return res.status(400).json({ message: "Verifikasi Google belum sah. Klik tombol Google sekali lagi." });
   }
 
   db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(await hashPassword(next), user.id);

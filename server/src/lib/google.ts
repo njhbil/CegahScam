@@ -11,5 +11,5 @@ export const verifyGoogleToken = async (idToken: string) => {
   const ticket = await client.verifyIdToken({ idToken, audience: clientId() });
   const payload = ticket.getPayload();
   if (!payload?.sub || !payload.email || !payload.email_verified) return null;
-  return { sub: payload.sub, email: payload.email, name: payload.name ?? "" };
+  return { sub: payload.sub, email: payload.email, name: payload.name ?? "", issuedAt: payload.iat * 1000 };
 };

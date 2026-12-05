@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { loginWithGoogle } from "../lib/accounts";
 import { errorMessage } from "../lib/apiResponse";
-import { GOOGLE_CLIENT_ID, loadGoogleId } from "../lib/googleIdentity";
 import { greetingName, readProfile, writeProfile } from "../lib/profile";
 import { POPUP_ROBOT, showPopup, showRegisteredPopup, showWelcomePopup } from "../utils/popup";
 import AuthField from "./AuthField";
 import { LockIcon } from "./AuthIcons";
 import ConsentModal from "./ConsentModal";
+import GoogleButton from "./GoogleButton";
 
 type Props = {
   text: "signin_with" | "signup_with";
@@ -18,13 +18,10 @@ type Props = {
 export default function GoogleSignIn({ text, redirectTo = "/" }: Props) {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const holder = useRef<HTMLDivElement>(null);
-  const [unavailable, setUnavailable] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [link, setLink] = useState<{ credential: string; username: string } | null>(null);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const onCredential = useRef<(credential: string) => void>(() => undefined);
 
   const submit = async (credential: string, extra: { consent?: boolean; password?: string } = {}) => {
     try {
@@ -57,40 +54,6 @@ export default function GoogleSignIn({ text, redirectTo = "/" }: Props) {
     }
   };
 
-  useEffect(() => {
-    onCredential.current = (credential) => void submit(credential);
-  });
-
-  useEffect(() => {
-    let active = true;
-    loadGoogleId()
-      .then((google) => {
-        const element = holder.current;
-        if (!active || !element) return;
-        google.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: (response) => onCredential.current(response.credential),
-        });
-        // Tombol resmi Google; lebarnya mengikuti kartu (batas Google 400px).
-        google.renderButton(element, {
-          type: "standard",
-          theme: "outline",
-          size: "large",
-          shape: "pill",
-          logo_alignment: "center",
-          locale: "id",
-          text,
-          width: Math.min(element.clientWidth, 400),
-        });
-      })
-      .catch(() => {
-        if (active) setUnavailable(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [text]);
-
   return (
     <>
       <div className="my-3.5 flex items-center gap-3">
@@ -99,14 +62,7 @@ export default function GoogleSignIn({ text, redirectTo = "/" }: Props) {
         <span className="h-px flex-1 bg-[#DCE6F2]" />
       </div>
 
-      {unavailable ? (
-        <p role="status" className="text-center text-xs leading-relaxed text-[#3F4E5E]">
-          Tombol Google gagal dimuat. Periksa koneksi atau pemblokir iklan, lalu muat ulang halaman.
-        </p>
-      ) : (
-        // Tinggi dipesan dulu supaya isi di bawahnya tidak melompat saat tombol muncul.
-        <div ref={holder} className="flex min-h-[44px] w-full justify-center" />
-      )}
+      <GoogleButton text={text} onCredential={(credential) => void submit(credential)} />
 
       {link && (
         <form

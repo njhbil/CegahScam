@@ -52,8 +52,9 @@ export async function logoutAccount() {
   await send("/api/auth/logout", "POST");
 }
 
-export async function changePassword(currentPassword: string, newPassword: string) {
-  await send("/api/auth/password", "POST", { currentPassword, newPassword });
+// credential: token Google baru, dipakai akun yang belum punya kata sandi.
+export async function changePassword(currentPassword: string, newPassword: string, credential = "") {
+  await send("/api/auth/password", "POST", { currentPassword, newPassword, credential });
 }
 
 export async function deleteAccount() {

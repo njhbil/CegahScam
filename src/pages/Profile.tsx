@@ -7,6 +7,7 @@ import SelectField from "../components/SelectField";
 import Avatar from "../components/Avatar";
 import { AVATARS } from "../lib/avatars";
 import BackLink from "../components/BackLink";
+import GoogleButton from "../components/GoogleButton";
 import { LockIcon, MailIcon, PhoneIcon, UserIcon } from "../components/AuthIcons";
 import {
   STATUS_OPTIONS,
@@ -91,6 +92,7 @@ export default function Profile() {
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [hasPassword, setHasPassword] = useState(true);
+  const [googleProof, setGoogleProof] = useState("");
 
   useEffect(() => {
     void accountHasPassword().then(setHasPassword);
@@ -136,11 +138,22 @@ export default function Profile() {
         });
         return;
       }
+      if (!hasPassword && !googleProof) {
+        void showPopup({
+          robot: POPUP_ROBOT.mikir,
+          title: "Verifikasi dulu",
+          text: "Klik tombol Google di bawah kolom kata sandi untuk memastikan ini benar kamu.",
+          confirmText: "Oke",
+        });
+        return;
+      }
       try {
-        await changePassword(currentPassword, formData.password);
+        await changePassword(currentPassword, formData.password, googleProof);
+        setGoogleProof("");
         setCurrentPassword("");
         setHasPassword(true);
       } catch (failure) {
+        setGoogleProof("");
         void showPopup({
           robot: POPUP_ROBOT.mikir,
           title: "Kata sandi tidak diubah",
@@ -522,7 +535,21 @@ export default function Profile() {
                 placeholder={hasPassword ? "Kosongkan jika tidak diganti" : "Minimal 8 karakter"}
                 autoComplete="new-password"
               />
-              {hasPassword && formData.password && (
+              {!hasPassword && formData.password && (
+                  googleProof ? (
+                    <p role="status" className="rounded-xl bg-[#EAF2FF] px-3.5 py-3 text-sm text-[#1F4E79]">
+                      Akun Google sudah diverifikasi. Tekan Simpan perubahan.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="text-sm text-[#3F4E5E]">
+                        Verifikasi dengan akun Google ini sebelum membuat kata sandi.
+                      </p>
+                      <GoogleButton text="continue_with" onCredential={setGoogleProof} />
+                    </div>
+                  )
+                )}
+                {hasPassword && formData.password && (
                 <AuthField
                   label="Kata sandi lama"
                   type="password"
