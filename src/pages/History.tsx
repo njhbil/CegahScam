@@ -18,13 +18,19 @@ type TabKey = "emergency" | "analytic";
 
 type Row = {
   id: string;
-  cells: ReactNode[];
+  date: string;
+  title: string;
+  input: string;
+  detail: ReactNode;
+  action: ReactNode;
 };
+
+type Column = { label: string; width: string };
 
 const tabs: {
   key: TabKey;
   label: string;
-  columns: string[];
+  columns: [date: Column, title: Column, input: Column, detail: Column, action: Column];
   emptyTitle: string;
   emptyText: string;
   cta: { to: string; label: string };
@@ -32,7 +38,13 @@ const tabs: {
   {
     key: "emergency",
     label: "Darurat",
-    columns: ["Tanggal", "Kasus Darurat", "Data Masukan", "Kronologi", "File Laporan"],
+    columns: [
+      { label: "Tanggal", width: "13%" },
+      { label: "Kasus", width: "17%" },
+      { label: "Data masukan", width: "23%" },
+      { label: "Kronologi", width: "35%" },
+      { label: "Laporan", width: "12%" },
+    ],
     emptyTitle: "Belum ada laporan darurat",
     emptyText: "Laporan yang kamu buat akan tersimpan dan muncul di sini.",
     cta: { to: "/emergency", label: "Buat laporan" },
@@ -40,7 +52,13 @@ const tabs: {
   {
     key: "analytic",
     label: "Analisis",
-    columns: ["Tanggal", "Tipe Analisis", "Data Masukan", "Hasil", "Dokumen Analisis"],
+    columns: [
+      { label: "Tanggal", width: "13%" },
+      { label: "Tipe analisis", width: "17%" },
+      { label: "Data masukan", width: "36%" },
+      { label: "Hasil", width: "22%" },
+      { label: "Detail", width: "12%" },
+    ],
     emptyTitle: "Belum ada riwayat analisis",
     emptyText: "Hasil analisis chat, nomor, atau tangkapan layar akan muncul di sini.",
     cta: { to: "/analysis", label: "Mulai analisis" },
@@ -48,12 +66,24 @@ const tabs: {
 ];
 
 const RISK_STYLE: Record<RiskCategory, string> = {
-  "Tidak Ada Indikasi": "bg-emerald-100 text-emerald-800",
-  Rendah: "bg-emerald-100 text-emerald-800",
-  Sedang: "bg-amber-100 text-amber-800",
-  Tinggi: "bg-red-100 text-red-700",
-  "Sangat Tinggi": "bg-red-100 text-red-700",
+  "Tidak Ada Indikasi": "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
+  Rendah: "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
+  Sedang: "bg-amber-50 text-amber-800 ring-amber-600/25",
+  Tinggi: "bg-red-50 text-red-700 ring-red-600/20",
+  "Sangat Tinggi": "bg-red-50 text-red-700 ring-red-600/20",
 };
+
+function RiskResult({ category, score }: { category: string; score: number }) {
+  const name = riskCategory(category, score);
+  return (
+    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${RISK_STYLE[name]}`}>
+        {name}
+      </span>
+      <span className="whitespace-nowrap text-xs tabular-nums text-[#5B6B7C]">Skor {score}/100</span>
+    </span>
+  );
+}
 
 function formatDate(value: string) {
   const [year, month, day] = value.split("-").map(Number);
@@ -62,7 +92,7 @@ function formatDate(value: string) {
   );
 }
 
-const clampText = "line-clamp-2 text-left";
+const clampText = "line-clamp-2 break-words leading-relaxed";
 
 function ViewLink({ to, state, label }: { to: string; state: unknown; label: string }) {
   return (
@@ -70,7 +100,7 @@ function ViewLink({ to, state, label }: { to: string; state: unknown; label: str
       to={to}
       state={state}
       aria-label={label}
-      className="inline-block rounded-2xl bg-[#2b86c4] px-4 py-1.5 text-xs font-semibold text-white transition duration-200 hover:bg-[#47a8e4] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#47a8e4]/25"
+      className="inline-block rounded-lg border border-[#B9C8DA] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F6FA8] transition-colors hover:border-[#2b86c4] hover:bg-[#2b86c4] hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#47a8e4]/25"
     >
       Lihat
     </Link>
@@ -81,37 +111,33 @@ function buildRows(tab: TabKey, data: HistoryData): Row[] {
   if (tab === "emergency") {
     return data.emergency.map((item) => ({
       id: item.id,
-      cells: [
-        formatDate(item.date),
-        <span className="font-semibold text-[#446685]">{item.caseLabel}</span>,
-        <span className={clampText}>{item.input}</span>,
-        <span className={clampText}>{item.chronology}</span>,
+      date: item.date,
+      title: item.caseLabel,
+      input: item.input,
+      detail: <span className={clampText}>{item.chronology}</span>,
+      action: (
         <ViewLink
           to={`/report/${item.kind}`}
           state={item.state}
           label={`Lihat laporan ${item.caseLabel} tanggal ${formatDate(item.date)}`}
-        />,
-      ],
+        />
+      ),
     }));
   }
 
   return data.analysis.map((item) => ({
     id: item.id,
-    cells: [
-      formatDate(item.date),
-      <span className="font-semibold text-[#446685]">{item.typeLabel}</span>,
-      <span className={clampText}>{item.input}</span>,
-      <span
-        className={`inline-block rounded-lg px-2.5 py-1 text-xs font-semibold ${RISK_STYLE[riskCategory(item.riskCategory, item.riskScore)]}`}
-      >
-        {item.riskCategory} · {item.riskScore}
-      </span>,
+    date: item.date,
+    title: item.typeLabel,
+    input: item.input,
+    detail: <RiskResult category={item.riskCategory} score={item.riskScore} />,
+    action: (
       <ViewLink
         to={item.route}
         state={item.state}
         label={`Lihat hasil analisis ${item.typeLabel} tanggal ${formatDate(item.date)}`}
-      />,
-    ],
+      />
+    ),
   }));
 }
 
@@ -139,9 +165,7 @@ export default function History() {
     emergency: isDemo ? [...own.emergency, ...dummyEmergencyHistory] : own.emergency,
   };
   const rows = buildRows(current.key, data);
-  const gridStyle = {
-    gridTemplateColumns: "0.8fr 1fr 1.4fr 1.8fr 0.8fr",
-  };
+  const [dateColumn, titleColumn, inputColumn, detailColumn, actionColumn] = current.columns;
 
   return (
     <main className="flex w-full flex-1 justify-center px-4 pb-16 pt-24 sm:pt-28">
@@ -210,70 +234,61 @@ export default function History() {
           id="history-panel"
           role="tabpanel"
           aria-labelledby={`tab-${current.key}`}
-          className="mt-4 overflow-hidden rounded-[28px] bg-white/60 shadow-md sm:rounded-[36px]"
+          className="mt-4 overflow-hidden rounded-2xl border border-[#D5DEEA] bg-white shadow-sm"
         >
           {rows.length > 0 && (
-            <ul aria-label={`Riwayat ${current.label}`} className="divide-y divide-[#B9C8DA]/50 md:hidden">
+            <ul aria-label={`Riwayat ${current.label}`} className="divide-y divide-[#E3E9F1] md:hidden">
               {rows.map((row) => (
-                <li key={row.id} className="flex flex-col gap-3 px-5 py-5 text-sm text-[#3F4E5E]">
+                <li key={row.id} className="flex flex-col gap-3 px-5 py-4 text-sm text-[#3F4E5E]">
                   <div className="flex items-start justify-between gap-3">
-                    {row.cells[1]}
-                    <span className="shrink-0 text-xs text-[#5E83A5]">{row.cells[0]}</span>
+                    <span className="font-semibold text-[#26384A]">{row.title}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-[#5B6B7C]">{formatDate(row.date)}</span>
                   </div>
-                  {[2, 3].map((index) => (
-                    <div key={index} className="flex flex-col gap-1">
-                      <span className="text-xs font-semibold text-[#5E83A5]">
-                        {current.columns[index]}
-                      </span>
-                      <div>{row.cells[index]}</div>
-                    </div>
-                  ))}
-                  <div className="flex justify-end">{row.cells[4]}</div>
+                  <span className={clampText}>{row.input}</span>
+                  <div className="flex items-end justify-between gap-3">
+                    <div className="min-w-0">{row.detail}</div>
+                    <div className="shrink-0">{row.action}</div>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
 
-          <div className="hidden md:block">
-            <div role="table" aria-label={`Riwayat ${current.label}`}>
-              <div role="rowgroup">
-                <div
-                  role="row"
-                  className="grid border-b border-[#B9C8DA]/60 bg-[#446685]/10 px-4 text-center text-sm font-bold text-[#446685]"
-                  style={gridStyle}
-                >
-                  {current.columns.map((column) => (
-                    <div key={column} role="columnheader" className="px-2 py-3.5">
-                      {column}
-                    </div>
+          {rows.length > 0 && (
+            <table className="hidden w-full table-fixed border-collapse text-left text-sm text-[#3F4E5E] md:table">
+              <caption className="sr-only">Riwayat {current.label}</caption>
+              <colgroup>
+                {current.columns.map((column) => (
+                  <col key={column.label} style={{ width: column.width }} />
+                ))}
+              </colgroup>
+              <thead className="border-b border-[#D5DEEA] bg-[#F4F7FB] text-[13px] text-[#4A5C70]">
+                <tr>
+                  {[dateColumn, titleColumn, inputColumn, detailColumn].map((column) => (
+                    <th key={column.label} scope="col" className="px-4 py-3 font-semibold first:pl-6">
+                      {column.label}
+                    </th>
                   ))}
-                </div>
-              </div>
-
-              {rows.length > 0 && (
-                <div role="rowgroup">
-                  {rows.map((row) => (
-                    <div
-                      key={row.id}
-                      role="row"
-                      className="grid items-center border-b border-[#B9C8DA]/40 px-4 text-center text-sm text-[#3F4E5E] transition-colors last:border-b-0 hover:bg-white/50"
-                      style={gridStyle}
-                    >
-                      {row.cells.map((cell, index) => (
-                        <div
-                          key={`${row.id}-${current.columns[index]}`}
-                          role="cell"
-                          className="flex justify-center px-2 py-4"
-                        >
-                          {cell}
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+                  <th scope="col" className="py-3 pl-4 pr-6 text-right font-semibold">
+                    {actionColumn.label}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E3E9F1]">
+                {rows.map((row) => (
+                  <tr key={row.id} className="transition-colors hover:bg-[#F8FAFD]">
+                    <td className="py-4 pl-6 pr-4 tabular-nums text-[#5B6B7C]">{formatDate(row.date)}</td>
+                    <td className="px-4 py-4 font-semibold text-[#26384A]">{row.title}</td>
+                    <td className="px-4 py-4">
+                      <span className={clampText}>{row.input}</span>
+                    </td>
+                    <td className="px-4 py-4">{row.detail}</td>
+                    <td className="py-4 pl-4 pr-6 text-right">{row.action}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
 
           {!loaded && (
             <p role="status" className="px-6 py-16 text-center text-sm text-[#3F4E5E]">
