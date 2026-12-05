@@ -15,6 +15,7 @@ import type {
 } from "../lib/historyDummy";
 import { readHistory } from "../lib/history";
 import { isDemoAccount } from "../lib/accounts";
+import { riskCategory } from "../lib/risk";
 
 type TabKey = "emergency" | "analytic";
 
@@ -109,7 +110,7 @@ function buildRows(tab: TabKey, data: HistoryData): Row[] {
       <span className="font-semibold text-[#446685]">{item.typeLabel}</span>,
       <span className={clampText}>{item.input}</span>,
       <span
-        className={`inline-block rounded-lg px-2.5 py-1 text-xs font-semibold ${RISK_STYLE[item.riskCategory]}`}
+        className={`inline-block rounded-lg px-2.5 py-1 text-xs font-semibold ${RISK_STYLE[riskCategory(item.riskCategory, item.riskScore)]}`}
       >
         {item.riskCategory} · {item.riskScore}
       </span>,

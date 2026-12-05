@@ -13,7 +13,7 @@ import LoadingOverlay from "../../components/LoadingOverlay";
 import useQuotaGate from "../../hooks/useQuotaGate";
 import { errorMessage, readApiResponse } from "../../lib/apiResponse";
 
-import type { RiskCategory } from "../../lib/historyDummy";
+import { riskCategory } from "../../lib/risk";
 
 type ScreenshotDraft = {
   platform: string;
@@ -91,7 +91,10 @@ export default function Screenshot() {
           item: {
             typeLabel: "Tangkapan layar",
             input: platform ? `Tangkapan layar dari ${platform}` : "Tangkapan layar",
-            riskCategory: (data as { risk_category?: RiskCategory }).risk_category ?? "Tidak Ada Indikasi",
+            riskCategory: riskCategory(
+            (data as { risk_category?: string }).risk_category,
+            (data as { risk_score?: number }).risk_score,
+          ),
             riskScore: (data as { risk_score?: number }).risk_score ?? 0,
             route: "/analysis/resultscreenshot",
             state: { result: data, subject: platform },

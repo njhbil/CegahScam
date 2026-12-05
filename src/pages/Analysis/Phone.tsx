@@ -13,7 +13,7 @@ import { toLocalPhone } from "../../lib/phone";
 import useQuotaGate from "../../hooks/useQuotaGate";
 import { errorMessage, readApiResponse } from "../../lib/apiResponse";
 
-import type { RiskCategory } from "../../lib/historyDummy";
+import { riskCategory } from "../../lib/risk";
 
 type PhoneDraft = {
   nomorTelp: string;
@@ -65,7 +65,10 @@ export default function Phone() {
         item: {
           typeLabel: "Nomor telepon",
           input: nomorTelp,
-          riskCategory: (data as { risk_category?: RiskCategory }).risk_category ?? "Tidak Ada Indikasi",
+          riskCategory: riskCategory(
+            (data as { risk_category?: string }).risk_category,
+            (data as { risk_score?: number }).risk_score,
+          ),
           riskScore: (data as { risk_score?: number }).risk_score ?? 0,
           route: "/analysis/resultphone",
           state: { result: data, subject: nomorTelp },

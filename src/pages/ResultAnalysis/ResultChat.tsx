@@ -1,3 +1,5 @@
+import { riskLevel } from "../../lib/risk";
+import type { RiskLevel } from "../../lib/risk";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import BackLink from "../../components/BackLink";
 import RiskGauge from "../../components/RiskGauge";
@@ -8,7 +10,6 @@ import type { OfficialContact } from "../../components/OfficialContactsCard";
 import { downloadAnalysisReport, resolveContacts } from "../../lib/analysisReport";
 import robot from "../../assets/Robots/robot-mikir.webp";
 
-type RiskLevel = "low" | "medium" | "high";
 
 type RiskInfo = {
   label: string;
@@ -60,13 +61,6 @@ const RISK_LEVELS: Record<RiskLevel, RiskInfo> = {
     iconColor: "text-[#EF4444]",
   },
 };
-const levelByCategory: Record<string, RiskLevel> = {
-  "Tidak Ada Indikasi": "low",
-  "Rendah": "low",
-  "Sedang": "medium",
-  "Tinggi": "high",
-  "Sangat Tinggi": "high",
-};
 
 const CHECKLIST = [
   {
@@ -103,7 +97,7 @@ export default function ResultChat() {
   const navigate = useNavigate();
 
   const skor = data?.risk_score ?? 0;
-  const risk = RISK_LEVELS[levelByCategory[data?.risk_category ?? "Tidak Ada Indikasi"] || RISK_LEVELS.low] ?? 'low';
+  const risk = RISK_LEVELS[riskLevel(data?.risk_category, skor)];
   const ringkasan = data?.reasons?.length ? data.reasons.join(" ") : risk.summary;
   const alasan = data?.reasons?.length ? data.reasons : risk.reasons;
   const levelName = risk.label.replace("Risiko ", "");
