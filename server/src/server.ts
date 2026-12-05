@@ -1,12 +1,15 @@
 import "dotenv/config";
 import app from "./app";
-import { createUser, hashPassword } from "./lib/auth";
+import { createUser, hashPassword, removeWeakDemoUser } from "./lib/auth";
 
 const PORT = process.env.PORT || 3000;
 
-// Akun demo hanya ada di komputer developer, tidak pernah di produksi.
-if (process.env.NODE_ENV !== "production") {
+// Akun demo hanya dibuat kalau diminta lewat SEED_DEMO (komputer developer).
+// Selain itu, sisa akun demo di database ikut dibersihkan.
+if (process.env.SEED_DEMO === "true" && process.env.NODE_ENV !== "production") {
   void hashPassword("123").then((hash) => createUser("admin@123", hash));
+} else {
+  void removeWeakDemoUser("admin@123", "123");
 }
 
 if (process.env.NODE_ENV === "production" && !process.env.AI_API_TOKEN) {

@@ -1,122 +1,158 @@
-# Deploy CegahScam ke VPS
+# Deploy CegahScam
 
-Hasil akhirnya tiga container: `web` (frontend dan backend), `ai` (layanan AI), dan `caddy` (HTTPS otomatis).
-Hanya `caddy` yang terbuka ke internet. AI tidak bisa diakses langsung dari luar.
+```
+Browser ──https──> Vercel (frontend)
+                     │ /api/*  (vercel.json)
+                     ▼
+                   VPS: Nginx :80
+                     └──> backend 127.0.0.1:5020 (pm2: rotibuaya-api)
+                             └──> AI 127.0.0.1:8020 (pm2: rotibuaya-ai)
+```
 
-Database akun memakai **SQLite**: satu file di volume `accounts`. Tidak ada server database yang perlu dipasang.
+Database akun memakai SQLite: satu file di `~/cegahscam-data`.
+VPS dipakai bersama, jadi semua dipasang di folder akunmu tanpa `apt` dan tanpa Docker.
 
-## 0. Yang dibutuhkan
+Prasyarat yang sudah selesai: Node 24 lewat nvm, pm2, repo di `~/CegahScam`, file `~/CegahScam/server/.env`,
+dan izin `sudo` untuk menyalin konfigurasi Nginx.
 
-- IP VPS, username, dan password atau SSH key.
-- Domain yang DNS A record-nya mengarah ke IP VPS. Kalau domain lewat Cloudflare, matikan proxy (awan abu-abu) saat pertama kali supaya sertifikat bisa dibuat.
-- Port 80 dan 443 terbuka di VPS.
-- File `.env` milik AI dan `gtc_credentials.json` dari maintainer AI.
-
-## 1. Push kode dari laptop
-
-VPS mengambil kode dari GitHub, jadi perubahan di laptop harus sudah di-commit dan di-push.
-
-## 2. Siapkan VPS (sekali saja)
+## 1. Update backend (di VPS)
 
 ```bash
-ssh USER@IP_VPS
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER && exit      # lalu ssh masuk lagi
-mkdir ~/app && cd ~/app
-git clone https://github.com/njhbil/CegahScam.git
+cd ~/CegahScam
+git checkout -- server/package-lock.json
+git sparse-checkout set server deploy
+git pull
+cd server
+npm ci
+npm run build
+grep -q '^TRUST_PROXY=' .env || printf '\nTRUST_PROXY=2\n' >> .env
+pm2 delete rotibuaya-api
+pm2 start ecosystem.config.cjs --only rotibuaya-api
+pm2 save
+curl -s http://127.0.0.1:5020/api/health
+```
+
+Harus membalas `{"status":"ok"}`. File `ecosystem.config.cjs` menyalakan mode produksi,
+jadi jalankan backend selalu lewat file itu.
+
+## 2. Batas upload Nginx (di VPS)
+
+```bash
+cp ~/CegahScam/deploy/nginx-vps.conf ~/rotibuaya.conf
+sudo /usr/bin/cp /home/rotibuaya/rotibuaya.conf /etc/nginx/sites-enabled/rotibuaya
+sudo /usr/sbin/nginx -t && sudo /usr/bin/systemctl reload nginx
+```
+
+Kalau `nginx -t` gagal dan menyebut file `rotibuaya`, segera perbaiki atau kabari admin.
+
+## 3. Pasang layanan AI
+
+### 3a. Ambil kode dan library (di VPS)
+
+```bash
+ss -ltn | grep 8020      # harus kosong
+curl -LsSf https://astral.sh/uv/install.sh | sh
+source $HOME/.local/bin/env
+cd ~
 git clone https://github.com/RiefkyMzha/ai-service.git
+cd ai-service
+uv venv --python 3.11 venv
+uv pip install --python venv/bin/python -r requirements.txt
 ```
 
-Kedua folder harus bersebelahan di `~/app`.
+`uv` memasang Python 3.11 khusus untuk akunmu, tanpa `sudo`.
 
-## 3. Isi rahasia
+### 3b. Kirim file rahasia (di PowerShell laptop, dari folder `ai-service`)
 
-File ini tidak ada di Git. Buat langsung di VPS.
+```powershell
+scp .env rotibuaya@43.159.36.105:~/ai-service/.env
+scp app/data/gtc_credentials.json rotibuaya@43.159.36.105:~/ai-service/app/data/
+```
 
-Token dipakai bersama oleh backend dan AI. Buat satu:
+### 3c. Samakan token (di VPS)
 
 ```bash
-openssl rand -hex 32
+cd ~/ai-service
+sed -i '/^HMAC_KEY/d' .env
+TOKEN=$(openssl rand -hex 32)
+sed -i "s/^CEGAHSCAM_API_TOKEN=.*/CEGAHSCAM_API_TOKEN=$TOKEN/" .env
+sed -i "s/^AI_API_TOKEN=.*/AI_API_TOKEN=$TOKEN/" ~/CegahScam/server/.env
+sed -i "s#^AI_SERVICE_URL=.*#AI_SERVICE_URL=http://127.0.0.1:8020#" ~/CegahScam/server/.env
+chmod 600 .env app/data/gtc_credentials.json
+unset TOKEN
 ```
 
-`~/app/ai-service/.env` (salin dari `.env.example`):
+Baris `HMAC_KEY` harus dihapus: kode AI di GitHub belum mengenalnya dan akan gagal menyala.
 
-```env
-OPENROUTER_API_KEY=...
-OPENROUTER_MODEL=...
-CEGAHSCAM_API_TOKEN=token-dari-openssl
-MOCK_MODE=false
-```
-
-Salin juga baris lain yang ada di `.env` AI di laptop, misalnya `HMAC_KEY`.
-
-`~/app/CegahScam/server/.env`:
-
-```env
-AI_API_TOKEN=token-dari-openssl
-AI_MINUTE_LIMIT=5
-AI_DAILY_LIMIT=30
-SUPPORT_PHONE=
-SUPPORT_WHATSAPP=
-SUPPORT_EMAIL=
-SUPPORT_INSTAGRAM=
-```
-
-`~/app/CegahScam/deploy/.env`:
-
-```env
-DOMAIN=domain-kamu
-```
-
-Untuk cek nomor telepon, kirim kredensial GetContact dari laptop:
+### 3d. Jalankan
 
 ```bash
-scp gtc_credentials.json USER@IP_VPS:~/app/ai-service/app/data/
+cd ~/CegahScam/server
+pm2 start ecosystem.config.cjs --only rotibuaya-ai
+pm2 restart rotibuaya-api
+pm2 save
+sleep 5; pm2 status
+pm2 logs rotibuaya-ai --lines 20 --nostream
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8020/docs   # harus 200
 ```
 
-## 4. Jalankan
+## 4. Hidup lagi setelah VPS restart
 
 ```bash
-cd ~/app/CegahScam/deploy
-docker compose up -d --build
-docker compose ps
-docker compose logs -f web ai       # Ctrl+C untuk keluar
+(crontab -l 2>/dev/null; echo "@reboot bash -lc 'source \$HOME/.nvm/nvm.sh && pm2 resurrect'") | crontab -
+crontab -l
 ```
 
-Buka `https://domain-kamu`. Cek `https://domain-kamu/api/health`, harus membalas `{"status":"ok"}`.
+## 5. Frontend (Vercel)
+
+`vercel.json` meneruskan `/api/*` ke VPS. Vercel deploy otomatis setiap push ke `main`.
+Cek `https://cegah-scam.vercel.app/api/health`, harus membalas `{"status":"ok"}`.
+
+## 6. HTTPS (butuh admin VPS)
+
+Selama `vercel.json` masih memakai `http://`, kata sandi dikirim tanpa enkripsi dari Vercel ke VPS.
+Pakai data dummy dulu. Minta admin memasang sertifikat (certbot) untuk
+`cegahscam.43.159.36.105.nip.io`, lalu ganti `http://` di `vercel.json` menjadi `https://`.
+
+Setelah certbot terpasang, jangan jalankan lagi langkah 2: salinan itu menimpa pengaturan HTTPS.
 
 ## Update setelah ada perubahan
 
 ```bash
-cd ~/app/CegahScam && git pull
-cd ~/app/ai-service && git pull
-cd ~/app/CegahScam/deploy && docker compose up -d --build
+cd ~/CegahScam && git pull && cd server && npm ci && npm run build && pm2 restart rotibuaya-api
+cd ~/ai-service && git pull && uv pip install --python venv/bin/python -r requirements.txt && pm2 restart rotibuaya-ai
 ```
 
 ## Backup database akun
 
 ```bash
-cd ~/app/CegahScam/deploy
-docker compose stop web
-docker compose cp web:/data ./backup-$(date +%F)
-docker compose start web
+pm2 stop rotibuaya-api
+cp -r ~/cegahscam-data ~/backup-data-$(date +%F)
+pm2 start rotibuaya-api
 ```
-
-Jangan jalankan `docker compose down -v`. Opsi `-v` menghapus database.
 
 ## Kalau bermasalah
 
 | Gejala | Cek |
 |--------|-----|
-| Sertifikat HTTPS gagal | DNS sudah ke IP VPS, port 80 dan 443 terbuka, `docker compose logs caddy` |
-| Semua analisis gagal | `AI_API_TOKEN` sama persis dengan `CEGAHSCAM_API_TOKEN`, `docker compose logs ai` |
+| Backend mati | `pm2 logs rotibuaya-api --lines 30 --nostream` |
+| `AI_API_TOKEN belum diisi` | Isi `server/.env`, ulangi langkah 3c |
+| Semua analisis gagal | `pm2 logs rotibuaya-ai`, token di kedua `.env` harus sama |
+| AI gagal menyala, `Extra inputs are not permitted` | Ada variabel asing di `.env` AI, misalnya `HMAC_KEY` |
 | Hanya cek nomor yang gagal | `gtc_credentials.json` ada dan sesinya belum kedaluwarsa |
-| Login berhasil tapi langsung keluar | Pastikan dibuka lewat `https://`, bukan IP atau `http://` |
-| 429 | Batas percobaan login atau batas harian AI. Hitungan reset saat `web` di-restart |
+| `/api` di Vercel 404 | `vercel.json` belum di-push |
+| 413 saat upload | Ulangi langkah 2 |
+| 429 | Batas percobaan login atau batas AI. Reset saat backend di-restart |
+
+## Alternatif: VPS dengan akses penuh
+
+`Dockerfile` dan `deploy/docker-compose.yml` menjalankan semuanya dengan Docker dan HTTPS otomatis.
+Butuh domain, akses `sudo`, dan port 80/443 yang kosong, jadi tidak cocok untuk VPS bersama ini.
+Isi `deploy/.env` (contoh di `deploy/.env.example`), lalu `docker compose up -d --build`.
 
 ## Batasan yang perlu diketahui
 
-- Profil, riwayat, dan foto bukti tersimpan di browser pengguna, jadi tidak ikut pindah ke perangkat lain.
+- Profil, riwayat, dan foto bukti tersimpan di browser pengguna, jadi tidak ikut pindah perangkat.
 - Kuota bulanan gratis masih dihitung di browser. Server hanya membatasi per menit dan per hari.
 - Belum ada fitur lupa kata sandi (butuh layanan email).
-- Teks Syarat dan Privasi masih berstatus draf. Bagian bertanda `[ ... ]` di `src/lib/legalContent.ts` harus diputuskan tim sebelum dibuka untuk publik.
+- Teks Syarat dan Privasi masih draf. Bagian bertanda `[ ... ]` di `src/lib/legalContent.ts` harus diputuskan tim.

@@ -83,6 +83,13 @@ export const findUser = (username: string) => {
   return row ? { id: Number(row.id), passwordHash: String(row.password_hash) } : null;
 };
 
+export const removeWeakDemoUser = async (username: string, password: string) => {
+  const user = findUser(username);
+  if (user && (await checkPassword(password, user.passwordHash))) {
+    db.prepare("DELETE FROM users WHERE id = ?").run(user.id);
+  }
+};
+
 export const createUser = (username: string, passwordHash: string) => {
   const result = db
     .prepare("INSERT OR IGNORE INTO users (username, password_hash, created_at) VALUES (?, ?, ?)")

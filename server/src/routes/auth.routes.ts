@@ -28,8 +28,16 @@ const perAccount = rateLimit({
   key: (req) => `${req.ip}:${normalizeUsername(req.body?.username)}`,
 });
 
+// Batas per akun tanpa melihat IP, karena alamat IP dari header proxy bisa dipalsukan.
+const perUsername = rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  max: 30,
+  message: TOO_MANY,
+  key: (req) => normalizeUsername(req.body?.username),
+});
+
 router.post("/register", perIp, register);
-router.post("/login", perIp, perAccount, login);
+router.post("/login", perIp, perAccount, perUsername, login);
 router.post("/logout", logout);
 router.get("/me", me);
 router.post("/password", perIp, requireAuth, changePassword);
