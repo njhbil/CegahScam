@@ -9,7 +9,7 @@ const router = Router();
 router.get("/quota", (_req, res) => {
   const user = res.locals.user as User;
   res.json({
-    unlimited: isUnlimited(user.username),
+    unlimited: isUnlimited(user),
     limits: FREE_LIMITS,
     used: { analysis: usedCount(user.id, "analysis"), emergency: usedCount(user.id, "emergency") },
   });

@@ -9,7 +9,7 @@ const LABEL: Record<QuotaKind, string> = { analysis: "cek analisis", emergency: 
 // Kalau prosesnya gagal, jatah dikembalikan.
 export const quotaGuard = (kind: QuotaKind) => (req: Request, res: Response, next: NextFunction) => {
   const user = res.locals.user as User;
-  if (isUnlimited(user.username)) return next();
+  if (isUnlimited(user)) return next();
 
   const month = currentMonth();
   const isRevision =

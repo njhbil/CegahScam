@@ -24,9 +24,9 @@ export type Quota = {
   used: Record<QuotaKind, number>;
 };
 
-// Akun demo tidak dibatasi supaya presentasi tetap aman.
-export function isUnlimited(username: string | null) {
-  return isDemoAccount(username);
+// Siapa yang tanpa batas ditentukan server (quota.unlimited).
+export function unlimitedLabel(username: string | null) {
+  return isDemoAccount(username) ? "Akun demo" : "Akun tim";
 }
 
 export async function fetchQuota(username: string): Promise<Quota | null> {

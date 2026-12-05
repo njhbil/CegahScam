@@ -10,6 +10,7 @@ import authRouter from "./routes/auth.routes";
 import emergencyRouter from "./routes/emergency.router";
 import supportRouter from "./routes/support.routes";
 import type { User } from "./lib/auth";
+import { isUnlimited } from "./lib/quota";
 import { quotaGuard } from "./middleware/quota";
 import { rateLimit, requireAuth, sameSiteOnly, securityHeaders } from "./middleware/security";
 
@@ -41,7 +42,10 @@ const aiPerDay = rateLimit({
   message: "Batas pemakaian harian akunmu sudah habis. Coba lagi besok.",
   key: aiKey,
 });
-const aiGuard = [requireAuth, aiPerMinute, aiPerDay];
+// Akun tim tidak kena batas harian. Batas per menit tetap berlaku untuk menjaga AI service.
+const aiDaily = (req: Request, res: Response, next: NextFunction) =>
+  isUnlimited(res.locals.user as User) ? next() : aiPerDay(req, res, next);
+const aiGuard = [requireAuth, aiPerMinute, aiDaily];
 
 // Routes
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));

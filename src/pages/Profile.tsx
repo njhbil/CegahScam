@@ -18,7 +18,7 @@ import {
 } from "../lib/profile";
 import type { UserProfile } from "../lib/profile";
 import { PROVINSI, kotaDi } from "../lib/wilayah";
-import { clearQuota, isUnlimited, remaining } from "../lib/quota";
+import { clearQuota, remaining, unlimitedLabel } from "../lib/quota";
 import useQuota from "../hooks/useQuota";
 import { POPUP_ROBOT, confirmPopup, showFileError, showPopup } from "../utils/popup";
 import { toLocalPhone } from "../lib/phone";
@@ -405,11 +405,11 @@ export default function Profile() {
                 Paket kamu
               </p>
               <p className="mt-1 text-base font-bold text-[#183B56]">
-                {isUnlimited(username) ? "Akun demo" : "Waspada · Gratis"}
+                {quota?.unlimited ? unlimitedLabel(username) : "Waspada · Gratis"}
               </p>
               <p className="mt-0.5 text-sm text-[#3F4E5E]">
-                {isUnlimited(username)
-                  ? "Akun demo, kuota tanpa batas."
+                {quota?.unlimited
+                  ? "Cek analisis dan laporan darurat tanpa batas."
                   : quota
                     ? `Sisa kuota bulan ini: ${remaining(quota, "analysis")} cek analisis, ${remaining(quota, "emergency")} laporan darurat.`
                     : "Sisa kuota belum bisa dimuat."}

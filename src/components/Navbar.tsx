@@ -5,7 +5,8 @@ import { UserIcon } from "./AuthIcons";
 import Avatar from "./Avatar";
 import { confirmLogout, showGoodbye } from "../utils/popup";
 import { PROFILE_EVENT, greetingName } from "../lib/profile";
-import { isUnlimited } from "../lib/quota";
+import { unlimitedLabel } from "../lib/quota";
+import useQuota from "../hooks/useQuota";
 
 const links = [
   { to: "/", label: "Beranda" },
@@ -58,6 +59,7 @@ function MenuIcon({ path }: { path: string }) {
 
 function ProfileMenu() {
   const { username } = useAuth();
+  const quota = useQuota();
   const handleLogout = useLogoutFlow();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -110,7 +112,7 @@ function ProfileMenu() {
         <span className="hidden min-w-0 text-left leading-tight lg:block">
           <span className="block truncate text-sm font-bold text-[#183B56]">Hai, {firstName}</span>
           <span className="block text-[11.5px] font-medium text-[#5E83A5]">
-            {isUnlimited(username) ? "Akun demo" : "Paket Waspada"}
+            {quota?.unlimited ? unlimitedLabel(username) : "Paket Waspada"}
           </span>
         </span>
         <svg
