@@ -274,6 +274,13 @@ export default function ResultScreenshot() {
 
       <div className="mt-7 grid items-center gap-8 rounded-[36px] px-2 py-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-14">
         <div className="relative flex flex-col items-center">
+          <div className="relative mb-3 rounded-[26px] bg-linear-to-br from-[#5BA7F2] to-[#3D8FE0] px-5 py-2.5 text-center shadow-lg shadow-[#5BA7F2]/30">
+            <p className="whitespace-nowrap text-[17px] font-bold text-white">
+              Tetap Waspada, Yo!
+            </p>
+            <span className="absolute -bottom-1 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 rounded-xs bg-[#4B9BE8]" />
+          </div>
+
           <Robot
             src={robot}
             alt="Maskot CegahScam"
@@ -281,13 +288,6 @@ export default function ResultScreenshot() {
             interactive
             className="w-45 object-contain drop-shadow-xl sm:w-52"
           />
-
-          <div className="relative mb-3 rounded-[26px] bg-linear-to-br from-[#5BA7F2] to-[#3D8FE0] px-5 py-2.5 text-center shadow-lg shadow-[#5BA7F2]/30">
-            <p className="whitespace-nowrap text-[17px] font-bold text-white">
-              Tetap Waspada, Yo!
-            </p>
-            <span className="absolute -bottom-1 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 rounded-xs bg-[#4B9BE8]" />
-          </div>
         </div>
 
         <div className="relative rounded-4xl bg-white p-6 shadow-xl shadow-[#8FA9C4]/20">

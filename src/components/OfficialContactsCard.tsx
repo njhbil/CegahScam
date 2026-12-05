@@ -70,9 +70,12 @@ export default function OfficialContactsCard({
                 key={`${contact.name}-${index}`}
                 className="flex flex-col gap-2 border-t border-[#E7EEF6] pt-3 first:border-t-0 first:pt-0"
               >
-                <p className="text-[13px] font-bold leading-snug text-[#26384A]">
-                  {contact.name}
-                </p>
+                {/* Nama yang sama dengan judul kartu tidak ditulis dua kali. */}
+                {contact.name !== title && (
+                  <p className="text-[13px] font-bold leading-snug text-[#26384A]">
+                    {contact.name}
+                  </p>
+                )}
 
                 {contact.phone && (
                   <a
