@@ -39,7 +39,15 @@ const perUsername = rateLimit({
 
 router.post("/register", perIp, register);
 router.post("/login", perIp, perAccount, perUsername, login);
-router.post("/google", perIp, google);
+// Percobaan kata sandi saat menghubungkan Google, dibatasi per token Google.
+const perGoogleToken = rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  max: 15,
+  message: TOO_MANY,
+  key: (req) => String(req.body?.credential ?? ""),
+});
+
+router.post("/google", perIp, perGoogleToken, google);
 router.post("/logout", logout);
 router.get("/me", me);
 router.post("/password", perIp, requireAuth, changePassword);

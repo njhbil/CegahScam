@@ -139,6 +139,7 @@ export default function Profile() {
       try {
         await changePassword(currentPassword, formData.password);
         setCurrentPassword("");
+        setHasPassword(true);
       } catch (failure) {
         void showPopup({
           robot: POPUP_ROBOT.mikir,
@@ -509,33 +510,29 @@ export default function Profile() {
                   hint={
                     hasPassword
                       ? "Username dipakai untuk masuk dan tidak dapat diubah."
-                      : "Kamu masuk lewat Google, jadi akun ini tidak memakai kata sandi."
+                      : "Akun ini dibuat lewat Google. Buat kata sandi kalau ingin bisa masuk tanpa Google juga."
                   }
                 />
-                {hasPassword && (
-                  <>
-                  <AuthField
-                    label="Kata sandi baru"
-                    type="password"
-                    value={formData.password}
-                    onChange={set("password")}
-                    icon={<LockIcon className="h-[18px] w-[18px]" />}
-                    placeholder="Kosongkan jika tidak diganti"
-                    autoComplete="new-password"
-                  />
-                  {formData.password && (
-                    <AuthField
-                      label="Kata sandi lama"
-                      type="password"
-                      value={currentPassword}
-                      onChange={setCurrentPassword}
-                      icon={<LockIcon className="h-[18px] w-[18px]" />}
-                      placeholder="Wajib untuk mengganti kata sandi"
-                      autoComplete="current-password"
-                    />
-                  )}
-                  </>
-                )}
+              <AuthField
+                label={hasPassword ? "Kata sandi baru" : "Buat kata sandi"}
+                type="password"
+                value={formData.password}
+                onChange={set("password")}
+                icon={<LockIcon className="h-[18px] w-[18px]" />}
+                placeholder={hasPassword ? "Kosongkan jika tidak diganti" : "Minimal 8 karakter"}
+                autoComplete="new-password"
+              />
+              {hasPassword && formData.password && (
+                <AuthField
+                  label="Kata sandi lama"
+                  type="password"
+                  value={currentPassword}
+                  onChange={setCurrentPassword}
+                  icon={<LockIcon className="h-[18px] w-[18px]" />}
+                  placeholder="Wajib untuk mengganti kata sandi"
+                  autoComplete="current-password"
+                />
+              )}
               </div>
             </section>
 

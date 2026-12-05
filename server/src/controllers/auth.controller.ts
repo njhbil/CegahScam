@@ -8,6 +8,7 @@ import {
   findGoogleUser,
   findUser,
   hashPassword,
+  linkGoogle,
   normalizeUsername,
   startSession,
 } from "../lib/auth";
@@ -83,8 +84,20 @@ export const google = async (req: Request, res: Response) => {
 
   const username = normalizeUsername(profile.email);
   // Akun berkata sandi tidak digabung otomatis: pembuatnya belum tentu pemilik email itu.
-  if (findUser(username)) {
-    return res.status(409).json({ message: "Email ini sudah terdaftar dengan kata sandi. Masuk memakai kata sandi." });
+  // Penggabungan butuh kata sandi akun tersebut, sekali saja.
+  const owner = findUser(username);
+  if (owner) {
+    if (owner.googleSub || !owner.passwordHash) {
+      return res.status(409).json({ message: "Email ini sudah terhubung ke akun Google lain." });
+    }
+    const password = String(req.body?.password ?? "");
+    if (!password) return res.status(200).json({ needPassword: true, username });
+    if (password.length > MAX_PASSWORD || !(await checkPassword(password, owner.passwordHash))) {
+      return res.status(400).json({ message: "Kata sandi salah. Periksa kembali lalu coba lagi." });
+    }
+    linkGoogle(owner.id, profile.sub);
+    startSession(res, owner.id);
+    return res.status(200).json({ username, name: profile.name, created: false });
   }
   // Akun baru hanya dibuat setelah pengguna menyetujui Syarat & Privasi.
   if (req.body?.consent !== true) return res.status(200).json({ needConsent: true });
@@ -116,10 +129,8 @@ export const changePassword = async (req: Request, res: Response) => {
   if (problem) return res.status(400).json({ message: problem });
 
   const stored = findUser(user.username);
-  if (stored && !stored.passwordHash) {
-    return res.status(400).json({ message: "Akun ini masuk lewat Google, jadi tidak memakai kata sandi." });
-  }
-  if (!stored || !(await checkPassword(current, stored.passwordHash))) {
+  // Akun Google yang belum punya kata sandi boleh membuatnya tanpa kata sandi lama.
+  if (!stored || (stored.passwordHash && !(await checkPassword(current, stored.passwordHash)))) {
     return res.status(400).json({ message: "Kata sandi lama salah." });
   }
 

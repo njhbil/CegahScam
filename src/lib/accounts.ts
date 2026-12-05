@@ -26,14 +26,18 @@ export async function loginAccount(username: string, password: string) {
 }
 
 export type GoogleResult =
-  | { needConsent: true }
-  | { needConsent?: undefined; username: string; name: string; created: boolean };
+  | { needConsent: true; needPassword?: undefined }
+  | { needPassword: true; needConsent?: undefined; username: string }
+  | { needConsent?: undefined; needPassword?: undefined; username: string; name: string; created: boolean };
 
-export async function loginWithGoogle(credential: string, consent = false) {
-  return send<GoogleResult>("/api/auth/google", "POST", { credential, consent });
+export async function loginWithGoogle(
+  credential: string,
+  extra: { consent?: boolean; password?: string } = {},
+) {
+  return send<GoogleResult>("/api/auth/google", "POST", { credential, ...extra });
 }
 
-// Akun Google tidak punya kata sandi. Kalau server tidak terjangkau, anggap punya.
+// Akun yang dibuat lewat Google belum punya kata sandi. Kalau server tidak terjangkau, anggap punya.
 export async function accountHasPassword() {
   try {
     const res = await fetch(apiUrl("/api/auth/me"));

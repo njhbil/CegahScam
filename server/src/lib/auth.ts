@@ -79,8 +79,17 @@ export const currentUser = (req: Request): User | null => {
 };
 
 export const findUser = (username: string) => {
-  const row = db.prepare("SELECT id, password_hash FROM users WHERE username = ?").get(username);
-  return row ? { id: Number(row.id), passwordHash: String(row.password_hash) } : null;
+  const row = db.prepare("SELECT id, password_hash, google_sub FROM users WHERE username = ?").get(username);
+  if (!row) return null;
+  return {
+    id: Number(row.id),
+    passwordHash: String(row.password_hash),
+    googleSub: row.google_sub ? String(row.google_sub) : null,
+  };
+};
+
+export const linkGoogle = (userId: number, googleSub: string) => {
+  db.prepare("UPDATE users SET google_sub = ? WHERE id = ?").run(googleSub, userId);
 };
 
 export const removeWeakDemoUser = async (username: string, password: string) => {
