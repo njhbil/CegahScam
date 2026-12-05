@@ -4,11 +4,13 @@ import express from "express";
 import type { NextFunction, Request, Response } from "express";
 import cors from "cors";
 import multer from "multer";
+import accountRouter from "./routes/account.routes";
 import analysisRouter from "./routes/analysis.routes";
 import authRouter from "./routes/auth.routes";
 import emergencyRouter from "./routes/emergency.router";
 import supportRouter from "./routes/support.routes";
 import type { User } from "./lib/auth";
+import { useQuota } from "./middleware/quota";
 import { rateLimit, requireAuth, sameSiteOnly, securityHeaders } from "./middleware/security";
 
 const app = express();
@@ -21,6 +23,8 @@ app.disable("x-powered-by");
 app.use(securityHeaders);
 app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:5173" }));
 app.use(sameSiteOnly);
+// Riwayat memuat hasil analisis, jadi batas ukurannya lebih besar dan hanya untuk akun yang sudah masuk.
+app.use("/api/account", requireAuth, express.json({ limit: "2mb" }), accountRouter);
 app.use(express.json({ limit: "32kb" }));
 
 // Setiap analisis memanggil LLM berbayar: wajib masuk dan dibatasi per akun.
@@ -42,8 +46,8 @@ const aiGuard = [requireAuth, aiPerMinute, aiPerDay];
 // Routes
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 app.use("/api/auth", authRouter);
-app.use("/api/analysis", aiGuard, analysisRouter);
-app.use("/api/emergency", aiGuard, emergencyRouter);
+app.use("/api/analysis", aiGuard, useQuota("analysis"), analysisRouter);
+app.use("/api/emergency", aiGuard, useQuota("emergency"), emergencyRouter);
 app.use("/api/support", supportRouter);
 
 // Hasil `npm run build` frontend disajikan dari server yang sama (satu domain).

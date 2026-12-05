@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -8,12 +8,9 @@ import {
   dummyAnalysisHistory,
   dummyEmergencyHistory,
 } from "../lib/historyDummy";
-import type {
-  AnalysisHistoryItem,
-  EmergencyHistoryItem,
-  RiskCategory,
-} from "../lib/historyDummy";
-import { readHistory } from "../lib/history";
+import type { RiskCategory } from "../lib/historyDummy";
+import { fetchHistory } from "../lib/history";
+import type { History as HistoryData } from "../lib/history";
 import { isDemoAccount } from "../lib/accounts";
 import { riskCategory } from "../lib/risk";
 
@@ -80,11 +77,6 @@ function ViewLink({ to, state, label }: { to: string; state: unknown; label: str
   );
 }
 
-type HistoryData = {
-  analysis: AnalysisHistoryItem[];
-  emergency: EmergencyHistoryItem[];
-};
-
 function buildRows(tab: TabKey, data: HistoryData): Row[] {
   if (tab === "emergency") {
     return data.emergency.map((item) => ({
@@ -128,7 +120,20 @@ export default function History() {
   const { username } = useAuth();
   const current = tabs.find((tab) => tab.key === activeTab) ?? tabs[0];
   const isDemo = isDemoAccount(username);
-  const own = readHistory(username);
+  const [loaded, setLoaded] = useState<(HistoryData & { offline: boolean }) | null>(null);
+
+  useEffect(() => {
+    if (!username) return;
+    let active = true;
+    void fetchHistory(username).then((next) => {
+      if (active) setLoaded(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [username]);
+
+  const own = loaded ?? { analysis: [], emergency: [], offline: false };
   const data: HistoryData = {
     analysis: isDemo ? [...own.analysis, ...dummyAnalysisHistory] : own.analysis,
     emergency: isDemo ? [...own.emergency, ...dummyEmergencyHistory] : own.emergency,
@@ -191,6 +196,12 @@ export default function History() {
         {isDemo && (
           <p className="mt-4 text-center text-xs text-[#5E83A5]">
             Akun demo: sebagian isi tabel di bawah adalah data contoh.
+          </p>
+        )}
+
+        {own.offline && (
+          <p role="status" className="mt-4 text-center text-sm text-amber-800">
+            Riwayat akunmu belum bisa dimuat. Yang tampil hanya yang tersimpan di perangkat ini.
           </p>
         )}
 
@@ -264,7 +275,13 @@ export default function History() {
             </div>
           </div>
 
-          {rows.length === 0 && (
+          {!loaded && (
+            <p role="status" className="px-6 py-16 text-center text-sm text-[#3F4E5E]">
+              Memuat riwayat...
+            </p>
+          )}
+
+          {loaded && rows.length === 0 && (
             <div className="flex flex-col items-center px-6 pb-14 pt-10 text-center sm:pb-20 sm:pt-12">
               <img
                 src={robotTidur}

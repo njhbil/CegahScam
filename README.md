@@ -465,7 +465,7 @@ Branch `main` dilindungi — perubahan sebaiknya masuk lewat Pull Request, bukan
 ## Catatan Penting
 
 - **Jangan commit `.env`** atau token AI. Simpan token hanya di backend.
-- Server hanya menyimpan akun (username dan hash kata sandi). Profil, riwayat, dan foto bukti tersimpan di perangkat pengguna.
+- Server menyimpan akun, riwayat analisis dan laporan, serta pemakaian kuota bulanan. Profil dan foto bukti tersimpan di perangkat pengguna.
 - Hasil analisis/laporan tidak dipersist. Refresh halaman hasil akan mengosongkannya.
 - Semua gambar/ilustrasi ada di `src/assets/`. Sebelum menambah gambar besar, kompres dulu agar build tetap ringan.
 - `vite.config.ts` mengizinkan host `cegah-scam.njhbil.my.id`. Kalau deploy ke domain lain, tambahkan domain itu ke `server.allowedHosts`.

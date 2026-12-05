@@ -1,3 +1,5 @@
+import PlatformPicker from "../../components/PlatformPicker";
+import { platformLabel } from "../../lib/platforms";
 import { useNavigate } from "react-router-dom";
 import { showFileError } from "../../utils/popup";
 import { useEffect, useState } from "react";
@@ -65,6 +67,12 @@ export default function Screenshot() {
     setLoading(true);
     setError("");
 
+    if (!platform.trim()) {
+      setError("Pilih platform atau aplikasinya dulu.");
+      setLoading(false);
+      return;
+    }
+
     if (!fileBukti) {
       setError("File bukti pesan harus diunggah.");
       setLoading(false);
@@ -72,7 +80,7 @@ export default function Screenshot() {
     }
 
     const fd = new FormData();
-    fd.append("platform", platform);
+    fd.append("platform", platformLabel(platform.trim()));
     fd.append(
       "fileBukti",
       fileBukti
@@ -90,17 +98,17 @@ export default function Screenshot() {
           type: "analysis",
           item: {
             typeLabel: "Tangkapan layar",
-            input: platform ? `Tangkapan layar dari ${platform}` : "Tangkapan layar",
+            input: `Tangkapan layar dari ${platformLabel(platform)}`,
             riskCategory: riskCategory(
             (data as { risk_category?: string }).risk_category,
             (data as { risk_score?: number }).risk_score,
           ),
             riskScore: (data as { risk_score?: number }).risk_score ?? 0,
             route: "/analysis/resultscreenshot",
-            state: { result: data, subject: platform },
+            state: { result: data, subject: platformLabel(platform) },
           },
         });
-        navigate("/analysis/resultscreenshot", { state: { result: data, subject: platform } });
+        navigate("/analysis/resultscreenshot", { state: { result: data, subject: platformLabel(platform) } });
     } catch (error) {
       console.error("Terjadi kesalahan:", error);
       setError(errorMessage(error));   
@@ -172,32 +180,7 @@ export default function Screenshot() {
                 </span>
               </span>
             </legend>
-            <div className="form-choices">
-              <label 
-              className="form-choice"
-              onClick={() => setPlatform("whatsapp")}
-              >
-                <input
-                  type="radio"
-                  name="kanalMedia"
-                  value="whatsapp"
-                  defaultChecked={platform === "whatsapp"}
-                />
-                WhatsApp
-              </label>
-              <label 
-              className="form-choice"
-              onClick={() => setPlatform("instagram")}
-              >
-                <input
-                  type="radio"
-                  name="kanalMedia"
-                  value="instagram"
-                  defaultChecked={platform === "instagram"}
-                />
-                Instagram
-              </label>
-            </div>
+            <PlatformPicker value={platform} onChange={setPlatform} />
           </fieldset>
 
           <fieldset id="bukti-upload" className="form-fieldset">

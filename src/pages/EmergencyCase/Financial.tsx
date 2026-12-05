@@ -1,3 +1,5 @@
+import PlatformPicker from "../../components/PlatformPicker";
+import { platformLabel } from "../../lib/platforms";
 import { useNavigate } from "react-router-dom";
 import { showFileError } from "../../utils/popup";
 import { useEffect, useState } from "react";
@@ -34,7 +36,7 @@ const DRAFT_KEY = "emergency-financial";
 
 export default function Financial() {
   const { username } = useAuth();
-  const { ensureQuota, recordQuota } = useQuotaGate("emergency", "emergency-financial");
+  const { ensureQuota, requestHeaders, recordQuota } = useQuotaGate("emergency", "emergency-financial");
   const [draft] = useState(() => readDraft<FinancialDraft>(DRAFT_KEY));
   const [fileBukti, setFileBukti] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -137,7 +139,7 @@ export default function Financial() {
       return;
     }
 
-    if (!kanalMedia) {
+    if (!kanalMedia.trim()) {
       setError("Kanal media kejadian harus diisi.");
       setLoading(false);
       return;
@@ -188,7 +190,7 @@ export default function Financial() {
     const fd = new FormData();
     fd.append("file", fileBukti!);
     fd.append("jenisBank", jenisBank);
-    fd.append("kanalMedia", kanalMedia);
+    fd.append("kanalMedia", platformLabel(kanalMedia.trim()));
     fd.append("tanggalKejadian", tanggalKejadian);
     fd.append("tujuanTransaksi", tujuanTransaksi.join(","));
     fd.append("namaInstitusi", namaInstitusi);
@@ -200,6 +202,7 @@ export default function Financial() {
     try {
       const response = await fetch(apiUrl("/api/emergency/financial"), {
         method: "POST",
+        headers: requestHeaders(),
         body: fd,
       });
 
@@ -397,31 +400,7 @@ export default function Financial() {
               </span>
             </legend>
 
-            <div className="form-choices-list">
-              <label className="form-choice">
-                <input
-                  type="radio"
-                  name="kanalMedia"
-                  value="whatsapp"
-                  className="accent-[#52789A]"
-                  defaultChecked={kanalMedia === "whatsapp"}
-                  onChange={(e) => setKanalMedia(e.target.value)}
-                />
-                WhatsApp
-              </label>
-
-              <label className="form-choice">
-                <input
-                  type="radio"
-                  name="kanalMedia"
-                  value="instagram"
-                  className="accent-[#52789A]"
-                  defaultChecked={kanalMedia === "instagram"}
-                  onChange={(e) => setKanalMedia(e.target.value)}
-                />
-                Instagram
-              </label>
-            </div>
+            <PlatformPicker value={kanalMedia} onChange={setKanalMedia} />
           </fieldset>
 
           <fieldset id="tanggal" className="form-fieldset">

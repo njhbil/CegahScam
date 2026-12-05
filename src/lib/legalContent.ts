@@ -231,7 +231,7 @@ export const privacySections: LegalSection[] = [
         items: [
           "Masuk: saat kamu mendaftar, mengubah profil, atau mengirim sesuatu lewat layanan.",
           "Diolah: yang kamu kirim dianalisis untuk menghasilkan skor risiko dan langkah penanganan. Sebagian pengolahan memakai layanan pihak ketiga, seperti penyedia AI dan layanan pengecekan nomor.",
-          "Disimpan: data akun (username atau email, serta hash kata sandi atau ID akun Google) disimpan di server CegahScam. Data profil, riwayat, laporan, dan foto bukti laporan darurat disimpan di perangkatmu.",
+          "Disimpan: data akun (username atau email, serta hash kata sandi atau ID akun Google) disimpan di server CegahScam. Riwayat analisis dan isi laporan juga disimpan di server, terhubung ke akunmu, supaya bisa dibuka dari perangkat mana pun. Data profil dan foto bukti laporan darurat disimpan di perangkatmu.",
           "Dibagikan: hanya seperlunya ke penyedia infrastruktur dan layanan pendukung, atau kalau hukum mewajibkan.",
           "Dihapus: mengikuti aturan lama penyimpanan di bagian berikutnya.",
         ],
@@ -246,7 +246,7 @@ export const privacySections: LegalSection[] = [
         type: "ul",
         items: [
           "Data akun: selama akunmu aktif.",
-          "Riwayat analisis dan laporan: di perangkatmu, sampai kamu hapus akun atau data browser.",
+          "Riwayat analisis dan laporan: di server, terhubung ke akunmu, paling banyak 50 entri terbaru per jenis, sampai kamu hapus akun.",
           "Gambar dan file bukti yang kamu unggah: tidak disimpan di server. Foto bukti laporan darurat disimpan di perangkatmu supaya bisa dicetak di PDF, dan terhapus saat kamu hapus akun atau data browser.",
           "Hasil cek nomor telepon: disimpan sementara di memori server paling lama 24 jam, supaya pengecekan ulang nomor yang sama lebih cepat. Setelah itu terhapus otomatis.",
           "Draf isian formulir: tersimpan di perangkatmu saja, tidak di server, dan dihapus setelah laporan dikirim.",

@@ -19,6 +19,7 @@ import {
 import type { UserProfile } from "../lib/profile";
 import { PROVINSI, kotaDi } from "../lib/wilayah";
 import { clearQuota, isUnlimited, remaining } from "../lib/quota";
+import useQuota from "../hooks/useQuota";
 import { POPUP_ROBOT, confirmPopup, showFileError, showPopup } from "../utils/popup";
 import { toLocalPhone } from "../lib/phone";
 import { accountHasPassword, changePassword, deleteAccount } from "../lib/accounts";
@@ -84,6 +85,7 @@ export default function Profile() {
   const { username, avatar, photo, setAvatar, setPhoto, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const quota = useQuota();
   const fromReport = Boolean(
     (location.state as { needReportData?: boolean } | null)?.needReportData,
   );
@@ -408,7 +410,9 @@ export default function Profile() {
               <p className="mt-0.5 text-sm text-[#3F4E5E]">
                 {isUnlimited(username)
                   ? "Akun demo, kuota tanpa batas."
-                  : `Sisa kuota bulan ini: ${remaining("analysis", username)} cek analisis, ${remaining("emergency", username)} laporan darurat.`}
+                  : quota
+                    ? `Sisa kuota bulan ini: ${remaining(quota, "analysis")} cek analisis, ${remaining(quota, "emergency")} laporan darurat.`
+                    : "Sisa kuota belum bisa dimuat."}
               </p>
               <Link
                 to="/premium"

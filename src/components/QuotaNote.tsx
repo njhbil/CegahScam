@@ -1,14 +1,16 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { FREE_LIMITS, QUOTA_LABEL, isUnlimited, remaining, resetDateLabel } from "../lib/quota";
+import useQuota from "../hooks/useQuota";
+import { FREE_LIMITS, QUOTA_LABEL, remaining, resetDateLabel } from "../lib/quota";
 import type { QuotaKind } from "../lib/quota";
 
 // Sisa kuota gratis bulan ini, ditampilkan di halaman pilihan analisis/darurat.
 export default function QuotaNote({ kind }: { kind: QuotaKind }) {
-  const { IsLoggedIn, username } = useAuth();
-  if (!IsLoggedIn) return null;
+  const { IsLoggedIn } = useAuth();
+  const quota = useQuota();
+  if (!IsLoggedIn || !quota) return null;
 
-  if (isUnlimited(username)) {
+  if (quota.unlimited) {
     return (
       <p className="mx-auto mt-1 text-center text-[13px] text-[#5E83A5]">
         Akun demo: {QUOTA_LABEL[kind]} tanpa batas.
@@ -16,7 +18,7 @@ export default function QuotaNote({ kind }: { kind: QuotaKind }) {
     );
   }
 
-  const left = remaining(kind, username);
+  const left = remaining(quota, kind);
   const limit = FREE_LIMITS[kind];
 
   return (

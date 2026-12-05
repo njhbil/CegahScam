@@ -1,3 +1,5 @@
+import PlatformPicker from "../../components/PlatformPicker";
+import { platformLabel } from "../../lib/platforms";
 import { useEffect, useState } from "react";
 import { showFileError } from "../../utils/popup";
 import { useNavigate } from "react-router-dom";
@@ -31,7 +33,7 @@ const DRAFT_KEY = "emergency-data";
 
 export default function DataBreach() {
   const { username } = useAuth();
-  const { ensureQuota, recordQuota } = useQuotaGate("emergency", "emergency-data");
+  const { ensureQuota, requestHeaders, recordQuota } = useQuotaGate("emergency", "emergency-data");
   const [draft] = useState(() => readDraft<DataBreachDraft>(DRAFT_KEY));
   const [fileBukti, setFileBukti] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -133,7 +135,7 @@ export default function DataBreach() {
       setLoading(false);
       return;
     }
-    if (!kanalMedia) {
+    if (!kanalMedia.trim()) {
       setError("Kanal media kejadian harus dipilih.");
       setLoading(false);
       return;
@@ -162,7 +164,7 @@ export default function DataBreach() {
     const fd = new FormData();
     fd.append("jenisData", JSON.stringify(jenisData));
     fd.append("tanggalKejadian", tanggalKejadian);
-    fd.append("kanalMedia", kanalMedia);
+    fd.append("kanalMedia", platformLabel(kanalMedia.trim()));
     fd.append("tindakanPelaku", JSON.stringify(tindakanPelaku));
     fd.append("detailKronologi", detailKronologi);
     fd.append("statusAkses", statusAkses);
@@ -171,6 +173,7 @@ export default function DataBreach() {
     try {
       const res = await fetch(apiUrl("/api/emergency/data"), {
         method: "POST",
+        headers: requestHeaders(),
         body: fd,
       });
 
@@ -195,7 +198,7 @@ export default function DataBreach() {
         item: {
           kind: "data",
           caseLabel: "Kebocoran data",
-          input: `${jenisData.length} jenis data bocor lewat ${kanalMedia || "kanal lain"}`,
+          input: `${jenisData.length} jenis data bocor lewat ${platformLabel(kanalMedia) || "kanal lain"}`,
           chronology: shorten(detailKronologi || String((data as { ai_kronologi?: string }).ai_kronologi ?? ""), 160),
           state: { result: data, form },
         },
@@ -368,33 +371,7 @@ export default function DataBreach() {
               </span>
             </legend>
 
-            <div className="form-choices-list">
-              <label className="form-choice"
-                onClick={() => setKanalMedia("whatsapp")}
-              >
-                <input
-                  type="radio"
-                  name="kanalMedia"
-                  value="whatsapp"
-                  className="accent-[#52789A]"
-                  defaultChecked={kanalMedia === "whatsapp"}
-                />
-                WhatsApp
-              </label>
-
-              <label className="form-choice"
-                onClick={() => setKanalMedia("instagram")}
-              >
-                <input
-                  type="radio"
-                  name="kanalMedia"
-                  value="instagram"
-                  className="accent-[#52789A]"
-                  defaultChecked={kanalMedia === "instagram"}
-                />
-                Instagram
-              </label>
-            </div>
+            <PlatformPicker value={kanalMedia} onChange={setKanalMedia} />
           </fieldset>
 
           <fieldset className="form-fieldset">

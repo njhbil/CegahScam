@@ -1,7 +1,9 @@
-// Kuota gratis per akun per bulan, dihitung di perangkat.
-// TODO: pindahkan hitungan ke backend supaya tidak bisa diakali dengan menghapus data browser.
+// Kuota gratis per akun per bulan. Hitungannya ada di server, jadi sama di semua perangkat.
 
 import { isDemoAccount } from "./accounts";
+import { apiUrl } from "./api";
+import { readApiResponse } from "./apiResponse";
+import { syncLocalHistory } from "./history";
 
 export type QuotaKind = "analysis" | "emergency";
 
@@ -17,50 +19,31 @@ export const QUOTA_LABEL: Record<QuotaKind, string> = {
 
 export const QUOTA_EVENT = "cegahscam:quota-change";
 
-type Usage = Record<QuotaKind, number>;
-
-function monthStamp(date = new Date()) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function quotaKey(username: string) {
-  return `cegahscam:quota:${username.trim().toLowerCase()}:${monthStamp()}`;
-}
+export type Quota = {
+  unlimited: boolean;
+  used: Record<QuotaKind, number>;
+};
 
 // Akun demo tidak dibatasi supaya presentasi tetap aman.
 export function isUnlimited(username: string | null) {
   return isDemoAccount(username);
 }
 
-export function readUsage(username: string | null): Usage {
-  const empty: Usage = { analysis: 0, emergency: 0 };
-  if (!username) return empty;
+export async function fetchQuota(username: string): Promise<Quota | null> {
+  await syncLocalHistory(username);
   try {
-    const raw = localStorage.getItem(quotaKey(username));
-    return raw ? { ...empty, ...(JSON.parse(raw) as Partial<Usage>) } : empty;
+    return await readApiResponse<Quota>(await fetch(apiUrl("/api/account/quota")));
   } catch {
-    return empty;
+    return null;
   }
 }
 
-export function remaining(kind: QuotaKind, username: string | null): number {
-  return Math.max(0, FREE_LIMITS[kind] - readUsage(username)[kind]);
+export function remaining(quota: Quota, kind: QuotaKind): number {
+  if (quota.unlimited) return FREE_LIMITS[kind];
+  return Math.max(0, FREE_LIMITS[kind] - quota.used[kind]);
 }
 
-export function canUse(kind: QuotaKind, username: string | null): boolean {
-  return isUnlimited(username) || remaining(kind, username) > 0;
-}
-
-// Dipanggil hanya setelah analisis/laporan berhasil diproses.
-export function recordUse(kind: QuotaKind, username: string | null): void {
-  if (!username || isUnlimited(username)) return;
-  const usage = readUsage(username);
-  usage[kind] += 1;
-  try {
-    localStorage.setItem(quotaKey(username), JSON.stringify(usage));
-  } catch {
-    return;
-  }
+export function notifyQuota(): void {
   window.dispatchEvent(new Event(QUOTA_EVENT));
 }
 

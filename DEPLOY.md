@@ -152,7 +152,6 @@ Isi `deploy/.env` (contoh di `deploy/.env.example`), lalu `docker compose up -d 
 
 ## Batasan yang perlu diketahui
 
-- Profil, riwayat, dan foto bukti tersimpan di browser pengguna, jadi tidak ikut pindah perangkat.
-- Kuota bulanan gratis masih dihitung di browser. Server hanya membatasi per menit dan per hari.
+- Akun, riwayat, dan kuota bulanan tersimpan di server. Profil dan foto bukti masih di browser pengguna, jadi tidak ikut pindah perangkat.
 - Belum ada fitur lupa kata sandi (butuh layanan email).
 - Teks Syarat dan Privasi masih draf. Bagian bertanda `[ ... ]` di `src/lib/legalContent.ts` harus diputuskan tim.

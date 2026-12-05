@@ -1,3 +1,4 @@
+import { platformLabel } from "../../lib/platforms";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -126,11 +127,6 @@ function restoreFormDraft(kind: ReportKind, form: EmergencyReportForm) {
   writeDraft(DRAFT_KEYS[kind], draft);
 }
 
-const KANAL_LABEL: Record<string, string> = {
-  whatsapp: "WhatsApp",
-  instagram: "Instagram",
-};
-
 const JENIS_DATA_LABEL: Record<string, string> = {
   "data-pribadi": "Data pribadi (nama, email, nomor telepon)",
   "media-sosial": "Akun media sosial",
@@ -215,7 +211,7 @@ function buildDetailRows(
   add("Tanggal Kejadian", formatReportDate(form.tanggalKejadian));
   add(
     "Kanal Media",
-    form.kanalMedia ? KANAL_LABEL[form.kanalMedia] ?? form.kanalMedia : "",
+    platformLabel(form.kanalMedia ?? ""),
   );
 
   if (kind === "data") {
@@ -648,7 +644,7 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
             confirmTitle="Tinggalkan laporan ini?"
             confirmMessage={
               data
-                ? "Laporan ini tetap bisa kamu buka lagi di halaman Riwayat pada perangkat ini, lengkap dengan foto buktinya."
+                ? "Laporan ini tetap bisa kamu buka lagi di halaman Riwayat. Foto buktinya hanya tersimpan di perangkat ini."
                 : undefined
             }
             confirmAction="Ya, tinggalkan"
