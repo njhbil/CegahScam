@@ -90,9 +90,15 @@ export const removeWeakDemoUser = async (username: string, password: string) => 
   }
 };
 
-export const createUser = (username: string, passwordHash: string) => {
+export const findGoogleUser = (googleSub: string) => {
+  const row = db.prepare("SELECT id, username FROM users WHERE google_sub = ?").get(googleSub);
+  return row ? { id: Number(row.id), username: String(row.username) } : null;
+};
+
+// Akun Google disimpan dengan passwordHash kosong, jadi tidak bisa dimasuki lewat kata sandi.
+export const createUser = (username: string, passwordHash: string, googleSub: string | null = null) => {
   const result = db
-    .prepare("INSERT OR IGNORE INTO users (username, password_hash, created_at) VALUES (?, ?, ?)")
-    .run(username, passwordHash, Date.now());
+    .prepare("INSERT OR IGNORE INTO users (username, password_hash, google_sub, created_at) VALUES (?, ?, ?, ?)")
+    .run(username, passwordHash, googleSub, Date.now());
   return result.changes ? Number(result.lastInsertRowid) : null;
 };

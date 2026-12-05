@@ -26,4 +26,9 @@ db.exec(`
   );
 `);
 
+// Database lama belum punya kolom akun Google.
+const hasGoogleColumn = db.prepare("PRAGMA table_info(users)").all().some((column) => column.name === "google_sub");
+if (!hasGoogleColumn) db.exec("ALTER TABLE users ADD COLUMN google_sub TEXT");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users (google_sub)");
+
 db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(Date.now());

@@ -5,6 +5,7 @@ import {
   currentUser,
   endAllSessions,
   endSession,
+  findGoogleUser,
   findUser,
   hashPassword,
   normalizeUsername,
@@ -12,6 +13,7 @@ import {
 } from "../lib/auth";
 import type { User } from "../lib/auth";
 import { db } from "../lib/db";
+import { verifyGoogleToken } from "../lib/google";
 
 const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 128;
@@ -60,6 +62,39 @@ export const login = async (req: Request, res: Response) => {
   return res.status(200).json({ username });
 };
 
+export const google = async (req: Request, res: Response) => {
+  const idToken = String(req.body?.credential ?? "");
+  if (!idToken) return res.status(400).json({ message: "Token Google tidak ada." });
+
+  let profile;
+  try {
+    profile = await verifyGoogleToken(idToken);
+  } catch (error) {
+    console.error("Verifikasi Google gagal:", error instanceof Error ? error.message.slice(0, 200) : error);
+    profile = null;
+  }
+  if (!profile) return res.status(400).json({ message: "Login Google gagal diverifikasi. Coba lagi." });
+
+  const existing = findGoogleUser(profile.sub);
+  if (existing) {
+    startSession(res, existing.id);
+    return res.status(200).json({ username: existing.username, name: profile.name, created: false });
+  }
+
+  const username = normalizeUsername(profile.email);
+  // Akun berkata sandi tidak digabung otomatis: pembuatnya belum tentu pemilik email itu.
+  if (findUser(username)) {
+    return res.status(409).json({ message: "Email ini sudah terdaftar dengan kata sandi. Masuk memakai kata sandi." });
+  }
+  // Akun baru hanya dibuat setelah pengguna menyetujui Syarat & Privasi.
+  if (req.body?.consent !== true) return res.status(200).json({ needConsent: true });
+
+  const id = createUser(username, "", profile.sub);
+  if (!id) return res.status(409).json({ message: "Akun belum bisa dibuat. Coba lagi." });
+  startSession(res, id);
+  return res.status(201).json({ username, name: profile.name, created: true });
+};
+
 export const logout = (req: Request, res: Response) => {
   endSession(req, res);
   return res.status(200).json({ ok: true });
@@ -68,7 +103,8 @@ export const logout = (req: Request, res: Response) => {
 export const me = (req: Request, res: Response) => {
   const user = currentUser(req);
   if (!user) return res.status(401).json({ message: "Belum masuk." });
-  return res.status(200).json({ username: user.username });
+  const hasPassword = Boolean(findUser(user.username)?.passwordHash);
+  return res.status(200).json({ username: user.username, hasPassword });
 };
 
 export const changePassword = async (req: Request, res: Response) => {
@@ -80,6 +116,9 @@ export const changePassword = async (req: Request, res: Response) => {
   if (problem) return res.status(400).json({ message: problem });
 
   const stored = findUser(user.username);
+  if (stored && !stored.passwordHash) {
+    return res.status(400).json({ message: "Akun ini masuk lewat Google, jadi tidak memakai kata sandi." });
+  }
   if (!stored || !(await checkPassword(current, stored.passwordHash))) {
     return res.status(400).json({ message: "Kata sandi lama salah." });
   }

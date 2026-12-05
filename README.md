@@ -309,7 +309,7 @@ Contoh respons analisis (dipakai halaman hasil):
 | `POST` | `/api/auth/password` | `{ "currentPassword", "newPassword" }` |
 | `DELETE` | `/api/auth/account` | |
 
-Sesi memakai cookie `httpOnly`. Akun disimpan di SQLite (`server/data/cegahscam.db`). Akun demo hanya dibuat kalau `SEED_DEMO=true` di `server/.env` (komputer developer).
+Sesi memakai cookie `httpOnly`. Akun disimpan di SQLite (`server/data/cegahscam.db`). Login Google (`POST /api/auth/google`) butuh alamat web terdaftar di Authorized JavaScript origins pada Google Cloud. Akun demo hanya dibuat kalau `SEED_DEMO=true` di `server/.env` (komputer developer).
 
 Panduan deploy ke VPS: [DEPLOY.md](DEPLOY.md).
 

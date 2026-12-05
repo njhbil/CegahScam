@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   changePassword,
   deleteAccount,
+  google,
   login,
   logout,
   me,
@@ -38,6 +39,7 @@ const perUsername = rateLimit({
 
 router.post("/register", perIp, register);
 router.post("/login", perIp, perAccount, perUsername, login);
+router.post("/google", perIp, google);
 router.post("/logout", logout);
 router.get("/me", me);
 router.post("/password", perIp, requireAuth, changePassword);

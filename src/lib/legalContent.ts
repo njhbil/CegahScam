@@ -179,6 +179,7 @@ export const privacySections: LegalSection[] = [
         items: [
           "Username atau email.",
           "Kata sandi. Kami simpan dalam bentuk hash, jadi bukan teks yang bisa dibaca.",
+          "Kalau masuk dengan Google: alamat email, nama, dan ID akun Google-mu. Kami tidak menerima kata sandi Google. Tombolnya dimuat dari server Google, jadi Google juga menerima data teknis seperti alamat IP.",
           "Data diri yang kamu isi sendiri di profil, seperti nama, pekerjaan, dan alamat. Ini opsional.",
         ],
       },
@@ -230,7 +231,7 @@ export const privacySections: LegalSection[] = [
         items: [
           "Masuk: saat kamu mendaftar, mengubah profil, atau mengirim sesuatu lewat layanan.",
           "Diolah: yang kamu kirim dianalisis untuk menghasilkan skor risiko dan langkah penanganan. Sebagian pengolahan memakai layanan pihak ketiga, seperti penyedia AI dan layanan pengecekan nomor.",
-          "Disimpan: data akun (username atau email dan hash kata sandi) disimpan di server CegahScam. Data profil, riwayat, laporan, dan foto bukti laporan darurat disimpan di perangkatmu.",
+          "Disimpan: data akun (username atau email, serta hash kata sandi atau ID akun Google) disimpan di server CegahScam. Data profil, riwayat, laporan, dan foto bukti laporan darurat disimpan di perangkatmu.",
           "Dibagikan: hanya seperlunya ke penyedia infrastruktur dan layanan pendukung, atau kalau hukum mewajibkan.",
           "Dihapus: mengikuti aturan lama penyimpanan di bagian berikutnya.",
         ],

@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import ConsentModal from "../components/ConsentModal";
 import AuthLayout from "../components/AuthLayout";
 import AuthField from "../components/AuthField";
+import GoogleSignIn from "../components/GoogleSignIn";
 import SelectField from "../components/SelectField";
 import {
   AlertIcon,
@@ -210,6 +211,8 @@ export default function Register() {
           <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </button>
       </form>
+
+      <GoogleSignIn text="signup_with" />
 
       <p className="mt-3 text-center text-[11px] leading-relaxed text-[#3F4E5E]">
         Baca dulu{" "}

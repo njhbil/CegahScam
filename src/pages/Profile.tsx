@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -20,7 +20,7 @@ import { PROVINSI, kotaDi } from "../lib/wilayah";
 import { clearQuota, isUnlimited, remaining } from "../lib/quota";
 import { POPUP_ROBOT, confirmPopup, showFileError, showPopup } from "../utils/popup";
 import { toLocalPhone } from "../lib/phone";
-import { changePassword, deleteAccount } from "../lib/accounts";
+import { accountHasPassword, changePassword, deleteAccount } from "../lib/accounts";
 import { errorMessage } from "../lib/apiResponse";
 import { clearEvidence } from "../lib/evidenceStore";
 import { clearHistory } from "../lib/history";
@@ -90,6 +90,11 @@ export default function Profile() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [currentPassword, setCurrentPassword] = useState("");
+  const [hasPassword, setHasPassword] = useState(true);
+
+  useEffect(() => {
+    void accountHasPassword().then(setHasPassword);
+  }, []);
   const [initial, setInitial] = useState<ProfileForm>(() => ({
     ...readProfile(username),
     telepon: toLocalPhone(readProfile(username).telepon),
@@ -501,27 +506,35 @@ export default function Profile() {
                   placeholder="Username"
                   autoComplete="username"
                   disabled
-                  hint="Username dipakai untuk masuk dan tidak dapat diubah."
+                  hint={
+                    hasPassword
+                      ? "Username dipakai untuk masuk dan tidak dapat diubah."
+                      : "Kamu masuk lewat Google, jadi akun ini tidak memakai kata sandi."
+                  }
                 />
-                <AuthField
-                  label="Kata sandi baru"
-                  type="password"
-                  value={formData.password}
-                  onChange={set("password")}
-                  icon={<LockIcon className="h-[18px] w-[18px]" />}
-                  placeholder="Kosongkan jika tidak diganti"
-                  autoComplete="new-password"
-                />
-                {formData.password && (
+                {hasPassword && (
+                  <>
                   <AuthField
-                    label="Kata sandi lama"
+                    label="Kata sandi baru"
                     type="password"
-                    value={currentPassword}
-                    onChange={setCurrentPassword}
+                    value={formData.password}
+                    onChange={set("password")}
                     icon={<LockIcon className="h-[18px] w-[18px]" />}
-                    placeholder="Wajib untuk mengganti kata sandi"
-                    autoComplete="current-password"
+                    placeholder="Kosongkan jika tidak diganti"
+                    autoComplete="new-password"
                   />
+                  {formData.password && (
+                    <AuthField
+                      label="Kata sandi lama"
+                      type="password"
+                      value={currentPassword}
+                      onChange={setCurrentPassword}
+                      icon={<LockIcon className="h-[18px] w-[18px]" />}
+                      placeholder="Wajib untuk mengganti kata sandi"
+                      autoComplete="current-password"
+                    />
+                  )}
+                  </>
                 )}
               </div>
             </section>

@@ -25,6 +25,25 @@ export async function loginAccount(username: string, password: string) {
   return send<{ username: string }>("/api/auth/login", "POST", { username, password });
 }
 
+export type GoogleResult =
+  | { needConsent: true }
+  | { needConsent?: undefined; username: string; name: string; created: boolean };
+
+export async function loginWithGoogle(credential: string, consent = false) {
+  return send<GoogleResult>("/api/auth/google", "POST", { credential, consent });
+}
+
+// Akun Google tidak punya kata sandi. Kalau server tidak terjangkau, anggap punya.
+export async function accountHasPassword() {
+  try {
+    const res = await fetch(apiUrl("/api/auth/me"));
+    if (!res.ok) return true;
+    return ((await res.json()) as { hasPassword?: boolean }).hasPassword !== false;
+  } catch {
+    return true;
+  }
+}
+
 export async function logoutAccount() {
   await send("/api/auth/logout", "POST");
 }
