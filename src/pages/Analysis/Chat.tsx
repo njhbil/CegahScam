@@ -160,6 +160,7 @@ export default function Chat() {
             </legend>
             <textarea
               name="chat-message"
+              maxLength={10000}
               rows={4}
               placeholder="Masukan Pesan"
               defaultValue={draft?.pesan ?? ""}

@@ -26,6 +26,5 @@ router.post("/chat", upload.single("fileBukti"), analyzeChat);
 // Route for analyzing screenshots
 router.post("/screenshot", upload.single("fileBukti"), analyzeScreenshot);
 
-upload.single("fileBukti");
 
 export default router;

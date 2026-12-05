@@ -1,7 +1,7 @@
 // Kuota gratis per akun per bulan, dihitung di perangkat.
 // TODO: pindahkan hitungan ke backend supaya tidak bisa diakali dengan menghapus data browser.
 
-import { DEMO_USERNAME } from "./historyDummy";
+import { isDemoAccount } from "./accounts";
 
 export type QuotaKind = "analysis" | "emergency";
 
@@ -29,7 +29,7 @@ function quotaKey(username: string) {
 
 // Akun demo tidak dibatasi supaya presentasi tetap aman.
 export function isUnlimited(username: string | null) {
-  return username?.trim().toLowerCase() === DEMO_USERNAME;
+  return isDemoAccount(username);
 }
 
 export function readUsage(username: string | null): Usage {

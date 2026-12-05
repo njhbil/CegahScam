@@ -13,10 +13,10 @@ import {
 } from "../components/AuthIcons";
 import { EMPTY_PROFILE, STATUS_OPTIONS, writeProfile } from "../lib/profile";
 import { POPUP_ROBOT, showPopup, showRegisteredPopup } from "../utils/popup";
-import google from "../assets/Icon/google.svg";
 import robot from "../assets/Robots/robot-senang.webp";
 import { toLocalPhone } from "../lib/phone";
-import { accountExists, registerAccount } from "../lib/accounts";
+import { registerAccount } from "../lib/accounts";
+import { errorMessage } from "../lib/apiResponse";
 import { useAuth } from "../context/AuthContext";
 
 export default function Register() {
@@ -39,8 +39,8 @@ export default function Register() {
       ? "Nama lengkap wajib diisi."
       : !trimmedUsername
         ? "Username atau email wajib diisi."
-        : accountExists(trimmedUsername)
-          ? "Username atau email ini sudah terdaftar. Silakan masuk atau gunakan yang lain."
+        : trimmedUsername.length < 3 || /\s/.test(trimmedUsername)
+          ? "Username atau email minimal 3 karakter tanpa spasi."
         : telepon.replace(/\D/g, "").length < 9
           ? "Nomor telepon belum lengkap. Contoh: 081234567890."
           : !status
@@ -68,15 +68,29 @@ export default function Register() {
 
   const handleRegistered = async () => {
     const trimmedUsername = username.trim();
-    await registerAccount(trimmedUsername, password);
-    writeProfile(trimmedUsername, {
+    let account: { username: string };
+    try {
+      account = await registerAccount(trimmedUsername, password);
+    } catch (failure) {
+      const message = errorMessage(failure);
+      setIsConsentOpen(false);
+      setError(message);
+      void showPopup({
+        robot: POPUP_ROBOT.kaget,
+        title: "Akun belum bisa dibuat",
+        text: message,
+        confirmText: "Perbaiki isian",
+      });
+      return;
+    }
+    writeProfile(account.username, {
       ...EMPTY_PROFILE,
       nama: nama.trim(),
       email: trimmedUsername.includes("@") ? trimmedUsername : "",
       telepon: telepon.trim(),
       status,
     });
-    login(trimmedUsername);
+    login(account.username);
     navigate("/", { replace: true });
     showRegisteredPopup(nama.trim().split(" ")[0]);
   };
@@ -196,20 +210,6 @@ export default function Register() {
           <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </button>
       </form>
-
-      <div className="my-3.5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-[#DCE6F2]" />
-        <span className="text-xs text-[#5E83A5]">atau</span>
-        <span className="h-px flex-1 bg-[#DCE6F2]" />
-      </div>
-
-      <button
-        type="button"
-        className="flex w-full items-center justify-center gap-3 rounded-2xl border border-[#B9C8DA] bg-white py-2.5 text-[15px] font-semibold text-[#2b86c4] transition duration-200 hover:bg-[#EAF6FD] hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#47a8e4]/20"
-      >
-        <img src={google} alt="" className="h-5 w-5" />
-        Daftar dengan Google
-      </button>
 
       <p className="mt-3 text-center text-[11px] leading-relaxed text-[#3F4E5E]">
         Baca dulu{" "}

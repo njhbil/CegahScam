@@ -187,7 +187,7 @@ export const privacySections: LegalSection[] = [
         type: "ul",
         items: [
           "Nomor telepon, tautan, atau isi pesan yang kamu periksa.",
-          "Tangkapan layar atau bukti lain yang kamu unggah. Berkas ini hanya diproses sesaat dan tidak pernah kami simpan.",
+          "Tangkapan layar atau bukti lain yang kamu unggah. Di server kami berkas ini hanya diproses sesaat dan tidak disimpan.",
           "Isian laporan darurat dan kronologi kejadian.",
         ],
       },
@@ -230,7 +230,7 @@ export const privacySections: LegalSection[] = [
         items: [
           "Masuk: saat kamu mendaftar, mengubah profil, atau mengirim sesuatu lewat layanan.",
           "Diolah: yang kamu kirim dianalisis untuk menghasilkan skor risiko dan langkah penanganan. Sebagian pengolahan memakai layanan pihak ketiga, seperti penyedia AI dan layanan pengecekan nomor.",
-          "Disimpan: data akun serta riwayat hasil analisis dan laporan disimpan di basis data CegahScam, dengan akses yang dibatasi. Gambar dan file bukti tidak ikut disimpan.",
+          "Disimpan: data akun (username atau email dan hash kata sandi) disimpan di server CegahScam. Data profil, riwayat, laporan, dan foto bukti laporan darurat disimpan di perangkatmu.",
           "Dibagikan: hanya seperlunya ke penyedia infrastruktur dan layanan pendukung, atau kalau hukum mewajibkan.",
           "Dihapus: mengikuti aturan lama penyimpanan di bagian berikutnya.",
         ],
@@ -245,8 +245,8 @@ export const privacySections: LegalSection[] = [
         type: "ul",
         items: [
           "Data akun: selama akunmu aktif.",
-          "Riwayat analisis dan laporan: selama akunmu aktif, atau sampai kamu minta dihapus.",
-          "Gambar dan file bukti yang kamu unggah: tidak disimpan. Berkas hanya ada di memori selama analisis berjalan, lalu langsung dibuang.",
+          "Riwayat analisis dan laporan: di perangkatmu, sampai kamu hapus akun atau data browser.",
+          "Gambar dan file bukti yang kamu unggah: tidak disimpan di server. Foto bukti laporan darurat disimpan di perangkatmu supaya bisa dicetak di PDF, dan terhapus saat kamu hapus akun atau data browser.",
           "Hasil cek nomor telepon: disimpan sementara di memori server paling lama 24 jam, supaya pengecekan ulang nomor yang sama lebih cepat. Setelah itu terhapus otomatis.",
           "Draf isian formulir: tersimpan di perangkatmu saja, tidak di server, dan dihapus setelah laporan dikirim.",
           "Setelah akun dihapus: datamu kami hapus dalam [jumlah hari ditentukan tim], kecuali data yang wajib kami simpan menurut hukum.",

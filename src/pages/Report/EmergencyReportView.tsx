@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { writeDraft } from "../../lib/draft";
@@ -19,7 +19,10 @@ import type { ReportDetailRow } from "../../lib/reportDocument";
 import { displayPhone } from "../../lib/phone";
 import usePageTitle from "../../hooks/usePageTitle";
 import { markRevision } from "../../lib/quota";
-import { getEvidencePreview } from "../../lib/evidencePreview";
+import { loadEvidence, newEvidenceId, saveEvidence } from "../../lib/evidenceStore";
+import type { Evidence } from "../../lib/evidenceStore";
+import EvidencePanel from "../../components/EvidencePanel";
+import { showFileError } from "../../utils/popup";
 
 type ActionStep = {
   title: string;
@@ -74,6 +77,7 @@ type EmergencyReportForm = {
   namaPemilikRekening?: string;
   nominalKerugian?: string;
   bukti?: string;
+  buktiId?: string;
   detailKronologi?: string;
   showInputLainnya?: boolean;
   tindakanLainnya?: string;
@@ -86,8 +90,9 @@ const DRAFT_KEYS: Record<ReportKind, string> = {
 
 // Isi ulang form dari laporan ini supaya pengguna tinggal mengedit.
 function restoreFormDraft(kind: ReportKind, form: EmergencyReportForm) {
-  const { bukti: _bukti, ...fields } = form;
+  const { bukti: _bukti, buktiId: _buktiId, ...fields } = form;
   void _bukti;
+  void _buktiId;
   const base =
     kind === "financial"
       ? {
@@ -389,8 +394,43 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
   const response = location.state?.result as EmergencyResult | undefined;
   const form = location.state?.form as EmergencyReportForm | undefined;
   const data = response?.result ?? response?.data ?? response;
-  const evidenceImage = getEvidencePreview(form?.bukti);
-  const detailRows = buildDetailRows(form, kind);
+  const buktiId = form?.buktiId;
+  const [evidence, setEvidence] = useState<Evidence | null>(null);
+  const [evidenceLoading, setEvidenceLoading] = useState(Boolean(buktiId));
+  const detailRows = buildDetailRows(
+    form && evidence ? { ...form, bukti: evidence.name } : form,
+    kind,
+  );
+
+  useEffect(() => {
+    if (!buktiId) return;
+    let active = true;
+    void loadEvidence(buktiId, username).then((found) => {
+      if (!active) return;
+      setEvidence(found);
+      setEvidenceLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [buktiId, username]);
+
+  // Lampirkan ulang foto, mis. untuk laporan lama atau yang dibuka di perangkat lain.
+  async function handlePickEvidence(file: File) {
+    const id = buktiId ?? newEvidenceId();
+    const saved = await saveEvidence(id, username, file);
+    if (!saved) {
+      void showFileError("Foto tidak bisa dibaca. Coba pilih foto lain.");
+      return;
+    }
+    setEvidence(saved);
+    if (!buktiId) {
+      navigate(location.pathname, {
+        replace: true,
+        state: { ...location.state, form: { ...form, buktiId: id, bukti: saved.name } },
+      });
+    }
+  }
 
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
@@ -494,6 +534,7 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
   }
 
   async function handleDownloadPdf() {
+    if (evidenceLoading) return;
     const missing = missingReportFields(profile);
     if (missing.length > 0) {
       const goToProfile = await showPopup({
@@ -560,12 +601,12 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
           title: "Kronologi Kejadian",
           html: buildParagraphHtml(summary),
         },
-        ...(evidenceImage
+        ...(evidence
           ? [
               {
                 title: "Lampiran Bukti",
-                html: `<figure class="evidence"><img src="${evidenceImage}" alt="Bukti yang dilampirkan pelapor" /><figcaption>${escapeHtml(
-                  form?.bukti ?? "",
+                html: `<figure class="evidence"><img src="${evidence.dataUrl}" alt="Bukti yang dilampirkan pelapor" /><figcaption>${escapeHtml(
+                  evidence.name,
                 )}</figcaption></figure>`,
               },
             ]
@@ -607,7 +648,7 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
             confirmTitle="Tinggalkan laporan ini?"
             confirmMessage={
               data
-                ? "Laporan ini tetap bisa kamu buka lagi di halaman Riwayat. Gambar bukti tidak ikut disimpan, jadi pastikan file aslinya tetap ada di perangkatmu."
+                ? "Laporan ini tetap bisa kamu buka lagi di halaman Riwayat pada perangkat ini, lengkap dengan foto buktinya."
                 : undefined
             }
             confirmAction="Ya, tinggalkan"
@@ -731,6 +772,13 @@ export default function EmergencyReportView({ kind }: EmergencyReportViewProps) 
           </div>
         </section>
 
+        {form && (
+          <EvidencePanel
+            evidence={evidence}
+            loading={evidenceLoading}
+            onPick={(file) => void handlePickEvidence(file)}
+          />
+        )}
 
         <div className="grid gap-5 lg:grid-cols-2">
           <section className="flex flex-col rounded-4xl bg-white p-5 shadow-xl shadow-[#8FA9C4]/20 sm:p-7">

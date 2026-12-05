@@ -1,4 +1,6 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { fetchSessionUser, logoutAccount } from "../lib/accounts";
+import { SESSION_EXPIRED_EVENT } from "../lib/apiResponse";
 
 type AuthContextType = {
   IsLoggedIn: boolean;
@@ -57,6 +59,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   const login = (username: string) => {
+    // Draf milik akun lain tidak boleh terbawa ke akun yang baru masuk.
+    const previous = localStorage.getItem("lastUsername");
+    if (previous && previous !== username.toLowerCase()) clearDrafts();
+    localStorage.setItem("lastUsername", username.toLowerCase());
     localStorage.setItem("IsLoggedIn", "true");
     localStorage.setItem("username", username);
     sessionStorage.removeItem(LOGGED_OUT_KEY);
@@ -66,7 +72,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setPhotoState(readPhoto(username));
   };
 
+  // Server yang menentukan sah atau tidaknya sesi; data di browser hanya cermin tampilan.
+  useEffect(() => {
+    const expire = () => {
+      localStorage.removeItem("IsLoggedIn");
+      localStorage.removeItem("username");
+      setIsLoggedIn(false);
+      setUsername(null);
+      setPhotoState(null);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, expire);
+
+    if (localStorage.getItem("IsLoggedIn") === "true") {
+      void fetchSessionUser().then((user) => {
+        if (user === null) expire();
+      });
+    }
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
+  }, []);
+
   const logout = () => {
+    void logoutAccount().catch(() => undefined);
     localStorage.removeItem("IsLoggedIn");
     localStorage.removeItem("username");
     clearDrafts();

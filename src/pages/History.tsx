@@ -5,7 +5,6 @@ import { useAuth } from "../context/AuthContext";
 import BackLink from "../components/BackLink";
 import robotTidur from "../assets/Robots/robot-tidur.webp";
 import {
-  DEMO_USERNAME,
   dummyAnalysisHistory,
   dummyEmergencyHistory,
 } from "../lib/historyDummy";
@@ -15,6 +14,7 @@ import type {
   RiskCategory,
 } from "../lib/historyDummy";
 import { readHistory } from "../lib/history";
+import { isDemoAccount } from "../lib/accounts";
 
 type TabKey = "emergency" | "analytic";
 
@@ -126,7 +126,7 @@ export default function History() {
   const [activeTab, setActiveTab] = useState<TabKey>("emergency");
   const { username } = useAuth();
   const current = tabs.find((tab) => tab.key === activeTab) ?? tabs[0];
-  const isDemo = username?.trim().toLowerCase() === DEMO_USERNAME;
+  const isDemo = isDemoAccount(username);
   const own = readHistory(username);
   const data: HistoryData = {
     analysis: isDemo ? [...own.analysis, ...dummyAnalysisHistory] : own.analysis,

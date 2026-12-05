@@ -24,6 +24,5 @@ router.post("/data", upload.single("fileBukti"), reportData);
 router.post("/financial", upload.single("file"), reportFinancial);
 
 
-upload.single("fileBukti");
 
 export default router;

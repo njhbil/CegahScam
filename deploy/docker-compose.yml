@@ -1,0 +1,53 @@
+# Jalankan dari folder ini: docker compose up -d --build
+# Struktur di VPS: dua repo bersebelahan, CegahScam/ dan ai-service/.
+name: cegahscam
+
+services:
+  ai:
+    build:
+      context: ../../ai-service
+      # Dockerfile ditulis di sini supaya repo AI tidak perlu diubah.
+      dockerfile_inline: |
+        FROM python:3.11-slim
+        WORKDIR /srv
+        COPY requirements.txt .
+        RUN pip install --no-cache-dir -r requirements.txt
+        COPY app ./app
+        CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    env_file: ../../ai-service/.env
+    volumes:
+      - ../../ai-service/app/data:/srv/app/data:ro
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+    env_file: ../server/.env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATA_DIR: /data
+      FRONTEND_DIR: /app/public
+      AI_SERVICE_URL: http://ai:8000
+      CORS_ORIGIN: https://${DOMAIN:?isi DOMAIN di deploy/.env}
+    volumes:
+      - accounts:/data
+    depends_on:
+      - ai
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    command: caddy reverse-proxy --from ${DOMAIN} --to web:3000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  accounts:
+  caddy_data:

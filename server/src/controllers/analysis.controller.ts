@@ -1,3 +1,4 @@
+import { findTooLong, sendAiError } from "../lib/ai";
 import type { Request, Response } from "express";
 
 
@@ -11,8 +12,8 @@ export const analyzePhoneNumber = async (req: Request, res: Response) => {
 
   const phoneNumber = String(nomorTelepon).replace(/\s+/g, "").replace(/-/g, "").trim();
 
-  if(!/^\+?\d{10,15}$/.test(phoneNumber)) {
-    return res.status(400).json({ message: "Nomor telepon tidak valid. Pastikan hanya berisi angka dan memiliki panjang antara 10 hingga 15 digit." });
+  if(!/^(?:\+62|62|0)\d{7,13}$/.test(phoneNumber)) {
+    return res.status(400).json({ message: "Nomor telepon tidak valid. Gunakan nomor Indonesia yang diawali 0, 62, atau +62." });
   }
 
  try {
@@ -32,7 +33,7 @@ export const analyzePhoneNumber = async (req: Request, res: Response) => {
     const data = await aiRes.json();
 
     if (!aiRes.ok) {
-        return res.status(aiRes.status).json({ message: data.detail || "Terjadi kesalahan saat menganalisis nomor telepon." });
+        return sendAiError(res, aiRes.status, data, "Terjadi kesalahan saat menganalisis nomor telepon.");
     }
 
     return res.status(200).json(data);
@@ -52,6 +53,8 @@ export const analyzeChat = async (req: Request, res: Response) => {
   if(!pesan) {
     return res.status(400).json({ message: "Pesan tidak boleh kosong." });
   }
+  const tooLong = findTooLong([["Pesan", pesan, 10_000]]);
+  if (tooLong) return res.status(400).json({ message: tooLong });
 
   const fd = new FormData();
   fd.append("text_content", String(pesan));
@@ -77,7 +80,7 @@ export const analyzeChat = async (req: Request, res: Response) => {
     const data = await aiRes.json();
 
     if (!aiRes.ok) {
-        return res.status(aiRes.status).json({ message: data.detail || "Terjadi kesalahan saat menganalisis pesan chat." });
+        return sendAiError(res, aiRes.status, data, "Terjadi kesalahan saat menganalisis pesan chat.");
     }
     return res.status(200).json(data);
   
@@ -98,6 +101,8 @@ export const analyzeScreenshot = async (req: Request, res: Response) => {
   if(!platform) {
     return res.status(400).json({ message: "platform tidak boleh kosong." });
   }
+  const tooLong = findTooLong([["Platform", platform, 50]]);
+  if (tooLong) return res.status(400).json({ message: tooLong });
 
   const fd = new FormData();
   fd.append("platform", String(platform));
@@ -123,7 +128,7 @@ export const analyzeScreenshot = async (req: Request, res: Response) => {
     const data = await aiRes.json();
 
     if (!aiRes.ok) {
-        return res.status(aiRes.status).json({ message: data.detail || "Terjadi kesalahan saat menganalisis platform chat." });
+        return sendAiError(res, aiRes.status, data, "Terjadi kesalahan saat menganalisis platform chat.");
     }
     return res.status(200).json(data);
   

@@ -9,11 +9,11 @@ import {
   LockIcon,
   UserIcon,
 } from "../components/AuthIcons";
-import google from "../assets/Icon/google.svg";
 import robot from "../assets/Robots/robot-gembok.webp";
 import { greetingName } from "../lib/profile";
 import { POPUP_ROBOT, showPopup, showWelcomePopup } from "../utils/popup";
-import { verifyAccount } from "../lib/accounts";
+import { loginAccount } from "../lib/accounts";
+import { errorMessage } from "../lib/apiResponse";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -29,6 +29,7 @@ export default function Login() {
   const [username, setUsername] = useState(routeState?.registered ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -50,14 +51,18 @@ export default function Login() {
       return;
     }
 
-    if (await verifyAccount(trimmedUsername, password)) {
-      login(trimmedUsername);
+    if (busy) return;
+    setBusy(true);
+    try {
+      const account = await loginAccount(trimmedUsername, password);
+      login(account.username);
       navigate(redirectTo, { replace: true });
-      showWelcomePopup(greetingName(trimmedUsername), redirectTo === "/");
-      return;
+      showWelcomePopup(greetingName(account.username), redirectTo === "/");
+    } catch (failure) {
+      showFailed(errorMessage(failure));
+    } finally {
+      setBusy(false);
     }
-
-    showFailed("Username atau kata sandi salah. Periksa kembali lalu coba lagi.");
   };
 
   return (
@@ -134,20 +139,6 @@ export default function Login() {
           <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </button>
       </form>
-
-      <div className="my-3.5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-[#DCE6F2]" />
-        <span className="text-xs text-[#5E83A5]">atau</span>
-        <span className="h-px flex-1 bg-[#DCE6F2]" />
-      </div>
-
-      <button
-        type="button"
-        className="flex w-full items-center justify-center gap-3 rounded-2xl border border-[#B9C8DA] bg-white py-2.5 text-[15px] font-semibold text-[#2b86c4] transition duration-200 hover:bg-[#EAF6FD] hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#47a8e4]/20"
-      >
-        <img src={google} alt="" className="h-5 w-5" />
-        Masuk dengan Google
-      </button>
 
       <p className="mt-3 text-center text-[11px] leading-relaxed text-[#3F4E5E]">
         Dengan masuk, kamu menyetujui{" "}

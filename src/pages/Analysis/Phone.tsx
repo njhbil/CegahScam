@@ -41,8 +41,8 @@ export default function Phone() {
 
   async function submitForm(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (nomorTelp.length < 10) {
-      setError("Nomor telepon belum lengkap. Masukkan 10–15 digit, contoh: 081234567890.");
+    if (!/^(?:\+62|62|0)\d{7,13}$/.test(nomorTelp)) {
+      setError("Nomor telepon belum sesuai. Contoh: 081234567890.");
       return;
     }
     if (!(await ensureQuota())) return;

@@ -6,9 +6,14 @@ const SERVICE_DOWN =
   "Layanan sedang bermasalah. Coba lagi beberapa saat lagi, isianmu tetap tersimpan.";
 const GENERIC = "Terjadi kesalahan. Coba lagi beberapa saat lagi.";
 
+export const SESSION_EXPIRED_EVENT = "cegahscam:session-expired";
+
 class ApiError extends Error {}
 
 export async function readApiResponse<T = unknown>(res: Response): Promise<T> {
+  // Sesi habis di server: AuthContext mengarahkan pengguna ke halaman Masuk.
+  if (res.status === 401) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+
   let data: { message?: string } | null;
   try {
     data = await res.json();

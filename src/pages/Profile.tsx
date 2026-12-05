@@ -21,6 +21,8 @@ import { clearQuota, isUnlimited, remaining } from "../lib/quota";
 import { POPUP_ROBOT, confirmPopup, showFileError, showPopup } from "../utils/popup";
 import { toLocalPhone } from "../lib/phone";
 import { changePassword, deleteAccount } from "../lib/accounts";
+import { errorMessage } from "../lib/apiResponse";
+import { clearEvidence } from "../lib/evidenceStore";
 import { clearHistory } from "../lib/history";
 
 type ProfileForm = UserProfile & {
@@ -87,6 +89,7 @@ export default function Profile() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [currentPassword, setCurrentPassword] = useState("");
   const [initial, setInitial] = useState<ProfileForm>(() => ({
     ...readProfile(username),
     telepon: toLocalPhone(readProfile(username).telepon),
@@ -128,16 +131,20 @@ export default function Profile() {
         });
         return;
       }
-      if (!username || !(await changePassword(username, formData.password))) {
-        await showPopup({
+      try {
+        await changePassword(currentPassword, formData.password);
+        setCurrentPassword("");
+      } catch (failure) {
+        void showPopup({
           robot: POPUP_ROBOT.mikir,
           title: "Kata sandi tidak diubah",
-          text: "Kata sandi akun demo tidak dapat diganti. Perubahan data diri lainnya tetap disimpan.",
+          text: errorMessage(failure),
+          confirmText: "Perbaiki",
         });
+        return;
       }
     }
 
-    // TODO: kirim perubahan profil ke backend di sini.
     const profile = toProfile(formData);
     if (username) writeProfile(username, profile);
     const saved = { ...formData, password: "" };
@@ -211,10 +218,19 @@ export default function Profile() {
     });
     if (!ok) return;
 
-    // TODO: panggil endpoint hapus akun di backend di sini.
+    try {
+      await deleteAccount();
+    } catch (failure) {
+      void showPopup({
+        robot: POPUP_ROBOT.kaget,
+        title: "Akun belum terhapus",
+        text: errorMessage(failure),
+      });
+      return;
+    }
     if (username) {
+      await clearEvidence(username);
       clearProfile(username);
-      deleteAccount(username);
       clearQuota(username);
       clearHistory(username);
     }
@@ -496,6 +512,17 @@ export default function Profile() {
                   placeholder="Kosongkan jika tidak diganti"
                   autoComplete="new-password"
                 />
+                {formData.password && (
+                  <AuthField
+                    label="Kata sandi lama"
+                    type="password"
+                    value={currentPassword}
+                    onChange={setCurrentPassword}
+                    icon={<LockIcon className="h-[18px] w-[18px]" />}
+                    placeholder="Wajib untuk mengganti kata sandi"
+                    autoComplete="current-password"
+                  />
+                )}
               </div>
             </section>
 

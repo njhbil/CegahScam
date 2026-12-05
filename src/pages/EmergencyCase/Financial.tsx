@@ -13,7 +13,8 @@ import LoadingOverlay from "../../components/LoadingOverlay";
 import useQuotaGate from "../../hooks/useQuotaGate";
 import { errorMessage, readApiResponse } from "../../lib/apiResponse";
 import { shorten } from "../../lib/history";
-import { buildEvidencePreview, setEvidencePreview } from "../../lib/evidencePreview";
+import { newEvidenceId, saveEvidence } from "../../lib/evidenceStore";
+import { useAuth } from "../../context/AuthContext";
 
 type FinancialDraft = {
   jenisBank: string;
@@ -32,6 +33,7 @@ type FinancialDraft = {
 const DRAFT_KEY = "emergency-financial";
 
 export default function Financial() {
+  const { username } = useAuth();
   const { ensureQuota, recordQuota } = useQuotaGate("emergency", "emergency-financial");
   const [draft] = useState(() => readDraft<FinancialDraft>(DRAFT_KEY));
   const [fileBukti, setFileBukti] = useState<File | null>(null);
@@ -203,6 +205,8 @@ export default function Financial() {
 
     const data = await readApiResponse(response);
     // Draft sengaja tidak dihapus: saat "Perbaiki Laporan", isian lama tetap ada untuk diedit.
+    const buktiId = newEvidenceId();
+    await saveEvidence(buktiId, username, fileBukti);
     const form = {
       jenisBank,
       kanalMedia,
@@ -216,6 +220,7 @@ export default function Financial() {
       showInputLainnya,
       tindakanLainnya,
       bukti: fileBukti.name,
+        buktiId,
     };
     recordQuota({
       type: "emergency",
@@ -227,7 +232,6 @@ export default function Financial() {
         state: { result: data, form },
       },
     });
-    setEvidencePreview(fileBukti.name, await buildEvidencePreview(fileBukti));
     navigate("/report/financial", { state: { result: data, form } });
     } catch (error) {
       console.error("Error submitting report:", error);
@@ -543,6 +547,7 @@ export default function Financial() {
               <input
                 type="text"
                 name="namaInstitusi"
+                maxLength={200}
                 placeholder="Contoh: PT.xxx, Bank xxx"
                 className="form-input font-normal"
                 defaultValue={draft?.namaInstitusi ?? ""}
@@ -556,6 +561,7 @@ export default function Financial() {
               <input
                 type="text"
                 name="nomorRekening"
+                maxLength={50}
                 placeholder="Contoh: 123 456 789 0123"
                 className="form-input font-normal"
                 defaultValue={draft?.nomorRekening ?? ""}
@@ -574,6 +580,7 @@ export default function Financial() {
               <input
                 type="text"
                 name="namaPemilikRekening"
+                maxLength={200}
                 placeholder="Contoh: Fachri Nanda"
                 className="form-input font-normal"
                 defaultValue={draft?.namaPemilikRekening ?? ""}
@@ -591,6 +598,7 @@ export default function Financial() {
             </legend>
             <input
               type="number"
+              min={0}
               placeholder="Contoh : Rp 50.000.000"
               className="form-input"
               defaultValue={draft?.nominalKerugian ?? ""}
@@ -608,6 +616,7 @@ export default function Financial() {
               </span>
             </legend>
             <textarea
+              maxLength={10000}
               rows={4}
               placeholder="Contoh : waktu itu ketika saya ...."
               className="form-input min-h-[110px] resize-y leading-relaxed"
@@ -626,7 +635,7 @@ export default function Financial() {
                 </span>
 
                 <span className="text-xs font-normal text-slate-400">
-                  Unggah file bukti transfer (format JPG, PNG, WEB maks 15 MB)
+                  Unggah file bukti transfer (format JPG, PNG, WEBP maks 15 MB)
                 </span>
               </span>
             </legend>

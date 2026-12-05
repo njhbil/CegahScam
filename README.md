@@ -175,7 +175,7 @@ CegahScam/
 
 ## Menjalankan di Lokal
 
-**Prasyarat:** Node.js 20+ dan npm.
+**Prasyarat:** Node.js 24+ dan npm.
 
 ### 1. Clone & install frontend
 
@@ -296,7 +296,22 @@ Contoh respons analisis (dipakai halaman hasil):
 | `POST` | `/api/emergency/data` | `jenisData`, `tanggalKejadian`, `kanalMedia`, `tindakanPelaku`, `detailKronologi`, `statusAkses`, `fileBukti` | Laporan kebocoran data. |
 | `POST` | `/api/emergency/financial` | `jenisBank`, `kanalMedia`, `tanggalKejadian`, `tujuanTransaksi`, `namaInstitusi`, `nomorRekening`, `namaPemilikRekening`, `nominalKerugian`, `detailKronologi`, `file` | Laporan kehilangan uang. **Nama field file: `file`.** |
 
-> Semua endpoint hanya meneruskan request ke AI service. Backend tidak menyimpan data pengguna.
+> Endpoint analisis dan darurat hanya meneruskan request ke AI service, wajib login, dan dibatasi per akun.
+
+### Akun: `/api/auth`
+
+| Method | Path | Body |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | `{ "username", "password" }` (minimal 8 karakter) |
+| `POST` | `/api/auth/login` | `{ "username", "password" }` |
+| `POST` | `/api/auth/logout` | |
+| `GET` | `/api/auth/me` | |
+| `POST` | `/api/auth/password` | `{ "currentPassword", "newPassword" }` |
+| `DELETE` | `/api/auth/account` | |
+
+Sesi memakai cookie `httpOnly`. Akun disimpan di SQLite (`server/data/cegahscam.db`). Akun demo hanya dibuat saat development.
+
+Panduan deploy ke VPS: [DEPLOY.md](DEPLOY.md).
 
 ---
 
@@ -450,7 +465,7 @@ Branch `main` dilindungi — perubahan sebaiknya masuk lewat Pull Request, bukan
 ## Catatan Penting
 
 - **Jangan commit `.env`** atau token AI. Simpan token hanya di backend.
-- Backend **tidak menyimpan** data pengguna; semua hanya diteruskan ke AI service.
+- Server hanya menyimpan akun (username dan hash kata sandi). Profil, riwayat, dan foto bukti tersimpan di perangkat pengguna.
 - Hasil analisis/laporan tidak dipersist. Refresh halaman hasil akan mengosongkannya.
 - Semua gambar/ilustrasi ada di `src/assets/`. Sebelum menambah gambar besar, kompres dulu agar build tetap ringan.
 - `vite.config.ts` mengizinkan host `cegah-scam.njhbil.my.id`. Kalau deploy ke domain lain, tambahkan domain itu ke `server.allowedHosts`.

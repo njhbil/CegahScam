@@ -43,7 +43,7 @@ export default function Screenshot() {
   const handlePilihFile = (file?: File) => {
     if (!file) return;
 
-    const formatValid = ["image/jpeg", "image/png", "webp"];
+    const formatValid = ["image/jpeg", "image/png", "image/webp"];
 
     if (!formatValid.includes(file.type)) {
       void showFileError("Format file harus JPG, PNG, atau WEBP.");

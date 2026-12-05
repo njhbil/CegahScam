@@ -13,7 +13,8 @@ import LoadingOverlay from "../../components/LoadingOverlay";
 import useQuotaGate from "../../hooks/useQuotaGate";
 import { errorMessage, readApiResponse } from "../../lib/apiResponse";
 import { shorten } from "../../lib/history";
-import { buildEvidencePreview, setEvidencePreview } from "../../lib/evidencePreview";
+import { newEvidenceId, saveEvidence } from "../../lib/evidenceStore";
+import { useAuth } from "../../context/AuthContext";
 
 type DataBreachDraft = {
   jenisData: string[];
@@ -29,6 +30,7 @@ type DataBreachDraft = {
 const DRAFT_KEY = "emergency-data";
 
 export default function DataBreach() {
+  const { username } = useAuth();
   const { ensureQuota, recordQuota } = useQuotaGate("emergency", "emergency-data");
   const [draft] = useState(() => readDraft<DataBreachDraft>(DRAFT_KEY));
   const [fileBukti, setFileBukti] = useState<File | null>(null);
@@ -107,8 +109,8 @@ export default function DataBreach() {
       return;
     }
 
-    if (file.size > 50 * 1024 * 1024) {
-      void showFileError("Ukuran file maksimal 50 MB.");
+    if (file.size > 15 * 1024 * 1024) {
+      void showFileError("Ukuran file maksimal 15 MB.");
       return;
     }
 
@@ -141,6 +143,16 @@ export default function DataBreach() {
       setLoading(false);
       return;
     }
+    if (!detailKronologi.trim()) {
+      setError("Detail kronologi harus diisi.");
+      setLoading(false);
+      return;
+    }
+    if (!statusAkses) {
+      setError("Status akses akun harus dipilih.");
+      setLoading(false);
+      return;
+    }
     if (!fileBukti) {
       setError("File bukti percakapan harus diunggah.");
       setLoading(false);
@@ -164,6 +176,8 @@ export default function DataBreach() {
 
       const data = await readApiResponse(res);
       // Draft sengaja tidak dihapus: saat "Perbaiki Laporan", isian lama tetap ada untuk diedit.
+      const buktiId = newEvidenceId();
+      await saveEvidence(buktiId, username, fileBukti);
       const form = {
         jenisData,
         tanggalKejadian,
@@ -174,6 +188,7 @@ export default function DataBreach() {
         showInputLainnya,
         tindakanLainnya,
         bukti: fileBukti.name,
+        buktiId,
       };
       recordQuota({
         type: "emergency",
@@ -185,7 +200,6 @@ export default function DataBreach() {
           state: { result: data, form },
         },
       });
-      setEvidencePreview(fileBukti.name, await buildEvidencePreview(fileBukti));
       navigate("/report/data", { state: { result: data, form } });
     } catch (error) {
       console.error("Terjadi kesalahan:", error);
@@ -562,6 +576,7 @@ export default function DataBreach() {
               </span>
             </legend>
             <textarea
+              maxLength={10000}
               rows={4}
               placeholder="Contoh : waktu itu ketika saya ...."
               className="form-input min-h-[110px] resize-y leading-relaxed"
