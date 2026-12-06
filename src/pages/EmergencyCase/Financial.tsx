@@ -1,4 +1,6 @@
+import OtherChoicePicker from "../../components/OtherChoicePicker";
 import PlatformPicker from "../../components/PlatformPicker";
+import { BANKS, BANK_MAX_LENGTH } from "../../lib/banks";
 import { platformLabel } from "../../lib/platforms";
 import { useNavigate } from "react-router-dom";
 import { showFileError } from "../../utils/popup";
@@ -133,7 +135,7 @@ export default function Financial() {
     setLoading(true);
     setError("");
 
-    if (!jenisBank ){
+    if (!jenisBank.trim()) {
       setError("Jenis bank/dompet digital korban harus diisi.");
       setLoading(false);
       return;
@@ -189,7 +191,7 @@ export default function Financial() {
 
     const fd = new FormData();
     fd.append("file", fileBukti!);
-    fd.append("jenisBank", jenisBank);
+    fd.append("jenisBank", jenisBank.trim());
     fd.append("kanalMedia", platformLabel(kanalMedia.trim()));
     fd.append("tanggalKejadian", tanggalKejadian);
     fd.append("tujuanTransaksi", tujuanTransaksi.join(","));
@@ -306,85 +308,15 @@ export default function Financial() {
                 (pilih yang sesuai)
               </span>
             </legend>
-            <div className="form-choices">
-              <label className="form-choice">
-                <input
-                  type="radio"
-                  name="bankKorban"
-                  value="bca"
-                  className="accent-[#52789A]"
-                  defaultChecked={jenisBank === "bca"}
-                  onChange={(e) => setJenisBank(e.target.value)}
-                />
-                BCA
-              </label>
-              <label className="form-choice">
-                <input
-                  type="radio"
-                  name="bankKorban"
-                  value="bri"
-                  className="accent-[#52789A]"
-                  defaultChecked={jenisBank === "bri"}
-                  onChange={(e) => setJenisBank(e.target.value)}
-                />
-                BRI
-              </label>
-              <label className="form-choice">
-                <input
-                  type="radio"
-                  name="bankKorban"
-                  value="bni"
-                  className="accent-[#52789A]"
-                  defaultChecked={jenisBank === "bni"}
-                  onChange={(e) => setJenisBank(e.target.value)}
-                />
-                BNI
-              </label>
-              <label className="form-choice">
-                <input
-                  type="radio"
-                  name="bankKorban"
-                  value="mandiri"
-                  className="accent-[#52789A]"
-                  defaultChecked={jenisBank === "mandiri"}
-                  onChange={(e) => setJenisBank(e.target.value)}
-                />
-                Mandiri
-              </label>
-              <label className="form-choice">
-                <input
-                  type="radio"
-                  name="bankKorban"
-                  value="dana"
-                  className="accent-[#52789A]"
-                  defaultChecked={jenisBank === "dana"}
-                  onChange={(e) => setJenisBank(e.target.value)}
-                />
-                DANA
-              </label>
-              <label className="form-choice">
-                <input
-                  type="radio"
-                  name="bankKorban"
-                  value="ovo"
-                  className="accent-[#52789A]"
-                  defaultChecked={jenisBank === "ovo"}
-                  onChange={(e) => setJenisBank(e.target.value)}
-                />
-                OVO
-              </label>
-              <label className="form-choice">
-                <input
-                  type="radio"
-                  name="bankKorban"
-                  value="gopay"
-                  className="accent-[#52789A]"
-                  defaultChecked={jenisBank === "gopay"}
-                  onChange={(e) => setJenisBank(e.target.value)}
-                />
-                GOPAY
-              </label>
-            </div>
+            <OtherChoicePicker
+              name="bankKorban"
+              options={BANKS}
+              value={jenisBank}
+              onChange={setJenisBank}
+              otherLabel="Nama bank atau dompet digital lainnya"
+              otherPlaceholder="Tulis namanya, misal: Bank Permata"
+              maxLength={BANK_MAX_LENGTH}
+            />
           </fieldset>
 
           <fieldset id="kanal-media" className="form-fieldset">

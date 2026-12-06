@@ -1,3 +1,4 @@
+import { bankLabel } from "../../lib/banks";
 import { platformLabel } from "../../lib/platforms";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -145,16 +146,6 @@ const STATUS_AKSES_LABEL: Record<string, string> = {
   tidakTahu: "Tidak tahu",
 };
 
-const BANK_LABEL: Record<string, string> = {
-  bca: "BCA",
-  bri: "BRI",
-  bni: "BNI",
-  mandiri: "Mandiri",
-  dana: "DANA",
-  ovo: "OVO",
-  gopay: "GoPay",
-};
-
 const TUJUAN_TRANSAKSI_LABEL: Record<string, string> = {
   link: "Pembelian barang/jasa",
   "data-pribadi": "Biaya administrasi",
@@ -223,7 +214,7 @@ function buildDetailRows(
     add("Nominal Kerugian", formatRupiah(form.nominalKerugian));
     add(
       "Bank / Dompet Korban",
-      form.jenisBank ? BANK_LABEL[form.jenisBank] ?? form.jenisBank : "",
+      bankLabel(form.jenisBank ?? ""),
     );
     add(
       "Tujuan Transaksi",
