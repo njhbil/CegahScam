@@ -32,20 +32,12 @@ const PRICES: Record<Billing, { price: string; note: string; value: string }> = 
   tahunan: { price: "Rp150.000", note: "per tahun", value: "Setara Rp12.500 per bulan, hemat Rp30.000" },
 };
 
-type Tone = "muted" | "blue" | "light";
-
-const CHECK_COLOR: Record<Tone, string> = {
-  muted: "text-[#5E83A5]",
-  blue: "text-[#2b86c4]",
-  light: "text-[#8CCBF2]",
-};
-
-function Check({ tone }: { tone: Tone }) {
+function Check() {
   return (
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${CHECK_COLOR[tone]}`}
+      className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#2b86c4]"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -57,12 +49,12 @@ function Check({ tone }: { tone: Tone }) {
   );
 }
 
-function Features({ items, tone }: { items: string[]; tone: Tone }) {
+function Features({ items }: { items: string[] }) {
   return (
-    <ul className="mt-7 flex flex-col gap-3.5 text-[15px] leading-snug">
+    <ul className="mt-7 flex flex-col gap-3.5 text-[15px] leading-snug text-[#26384A]">
       {items.map((item) => (
         <li key={item} className="flex gap-3">
-          <Check tone={tone} />
+          <Check />
           {item}
         </li>
       ))}
@@ -76,7 +68,7 @@ function SoonButton({ dark = false }: { dark?: boolean }) {
       type="button"
       disabled
       className={`w-full cursor-not-allowed rounded-2xl py-3 text-sm font-semibold ${
-        dark ? "bg-white/15 text-white" : "bg-[#E3ECF5] text-[#4A6B8A]"
+        dark ? "bg-[#2b86c4]/20 text-[#174E76]" : "bg-[#EAF2FF] text-[#1F5F8B]"
       }`}
     >
       Segera hadir
@@ -97,8 +89,23 @@ export default function Premium() {
         </div>
 
         <header className="mx-auto max-w-2xl text-center">
-          <h1 className="text-balance text-[28px] font-bold leading-tight text-[#183B56] sm:text-[36px] lg:text-[44px]">
-            Cek dulu sebelum percaya
+          <h1 className="text-balance text-[28px] font-bold leading-tight text-[#26384A] sm:text-[36px] lg:text-[44px]">
+            Cek dulu{" "}
+            <span className="relative inline-block">
+              sebelum percaya
+              <svg
+                viewBox="0 0 200 12"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="absolute -bottom-1.5 left-0 h-2.5 w-full text-[#F59E0B]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              >
+                <path d="M3 8c30-6 60 4 95-1s64-4 99-1" />
+              </svg>
+            </span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-balance text-base leading-relaxed text-[#3F4E5E] sm:text-lg">
             Mulai gratis. Kalau pesan dan telepon mencurigakan makin sering masuk, Perisai
@@ -109,18 +116,16 @@ export default function Premium() {
         <div className="mt-12 grid gap-6 md:grid-cols-[1fr_1fr_1.2fr] md:items-stretch lg:mt-14">
           {/* Gratis */}
           <section className="flex flex-col rounded-[28px] bg-white/60 px-6 py-8 shadow-md sm:px-8">
-            <h2 className="text-2xl font-bold text-[#183B56]">Waspada</h2>
+            <h2 className="text-2xl font-bold text-[#26384A]">Waspada</h2>
             <p className="mt-1.5 text-[15px] leading-snug text-[#3F4E5E]">
               Cukup untuk pesan yang sesekali bikin ragu.
             </p>
-            <p className="mt-7 text-[34px] font-bold leading-none tracking-tight text-[#183B56]">
+            <p className="mt-7 text-[34px] font-bold leading-none tracking-tight text-[#26384A]">
               Rp0
-              <span className="ml-2 text-sm font-medium tracking-normal text-[#4A6B8A]">selamanya</span>
+              <span className="ml-2 text-sm font-medium tracking-normal text-[#5B6B7B]">selamanya</span>
             </p>
-            <p className="mt-2 text-[13px] text-[#4A6B8A]">Kuota diperbarui setiap tanggal 1</p>
-            <div className="text-[#26384A]">
-              <Features items={FREE_FEATURES} tone="muted" />
-            </div>
+            <p className="mt-2 text-[13px] text-[#5B6B7B]">Kuota diperbarui setiap tanggal 1</p>
+            <Features items={FREE_FEATURES} />
             <div className="mt-auto pt-8">
               {IsLoggedIn ? (
                 <p className="rounded-2xl bg-[#EAF2FF] py-3 text-center text-sm font-semibold text-[#1F4E79]">
@@ -139,44 +144,46 @@ export default function Premium() {
 
           {/* Isi ulang */}
           <section className="flex flex-col rounded-[28px] bg-white px-6 py-8 shadow-md sm:px-8">
-            <h2 className="text-2xl font-bold text-[#183B56]">Siaga</h2>
+            <h2 className="text-2xl font-bold text-[#26384A]">Siaga</h2>
             <p className="mt-1.5 text-[15px] leading-snug text-[#3F4E5E]">
               Kuota habis saat ada yang mencurigakan? Tambah tanpa berlangganan.
             </p>
-            <p className="mt-7 text-[34px] font-bold leading-none tracking-tight text-[#183B56]">
+            <p className="mt-7 text-[34px] font-bold leading-none tracking-tight text-[#26384A]">
               Rp5.000
-              <span className="ml-2 text-sm font-medium tracking-normal text-[#4A6B8A]">sekali beli</span>
+              <span className="ml-2 text-sm font-medium tracking-normal text-[#5B6B7B]">sekali beli</span>
             </p>
-            <p className="mt-2 text-[13px] text-[#4A6B8A]">Sekitar Rp500 per cek</p>
-            <div className="text-[#26384A]">
-              <Features items={TOPUP_FEATURES} tone="blue" />
-            </div>
+            <p className="mt-2 text-[13px] text-[#5B6B7B]">Sekitar Rp500 per cek</p>
+            <Features items={TOPUP_FEATURES} />
             <div className="mt-auto pt-8">
               <SoonButton />
             </div>
           </section>
 
           {/* Premium */}
-          <section className="flex flex-col rounded-[28px] bg-[#183B56] px-6 py-8 text-white shadow-xl shadow-[#183B56]/25 sm:px-8 md:py-10">
-            <div className="flex items-start justify-between gap-3">
+          <section className="flex flex-col rounded-[28px] bg-white px-6 py-8 shadow-xl shadow-[#2b86c4]/20 ring-2 ring-[#2b86c4] sm:px-8 md:py-10">
+            <div className="flex items-center justify-between gap-6">
               <div className="min-w-0">
-                <h2 className="text-3xl font-bold">Perisai</h2>
-                <p className="mt-1.5 text-[15px] leading-snug text-[#C9DCEC]">
+                <h2 className="text-3xl font-bold text-[#26384A]">Perisai</h2>
+                <p className="mt-1.5 text-[15px] leading-snug text-[#3F4E5E]">
                   Untuk kamu yang sering jadi sasaran pesan dan telepon penipu.
                 </p>
               </div>
-              <img
-                src={perisai}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none h-24 w-auto shrink-0 object-contain"
-              />
+              <span className="relative flex h-24 w-24 shrink-0 items-center justify-center">
+                <span aria-hidden="true" className="absolute -inset-3 rounded-full border border-[#ADCEFF]/70 bg-[#ADCEFF]/15" />
+                <span aria-hidden="true" className="absolute -inset-0 rounded-full border border-[#ADCEFF]/60 bg-[#ADCEFF]/20" />
+                <img
+                  src={perisai}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none relative h-24 w-auto object-contain"
+                />
+              </span>
             </div>
 
             <div
               role="radiogroup"
               aria-label="Periode tagihan"
-              className="mt-6 flex w-fit gap-1 rounded-full bg-white/10 p-1"
+              className="mt-6 flex w-fit gap-1 rounded-full bg-[#EAF2FF] p-1"
             >
               {(["bulanan", "tahunan"] as Billing[]).map((option) => (
                 <button
@@ -185,8 +192,8 @@ export default function Premium() {
                   role="radio"
                   aria-checked={billing === option}
                   onClick={() => setBilling(option)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
-                    billing === option ? "bg-white text-[#183B56]" : "text-[#C9DCEC] hover:text-white"
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#47a8e4]/60 ${
+                    billing === option ? "bg-[#2b86c4] text-white shadow-sm" : "text-[#1F5F8B] hover:text-[#174E76]"
                   }`}
                 >
                   {option}
@@ -194,15 +201,17 @@ export default function Premium() {
               ))}
             </div>
 
-            <p className="mt-5 text-[44px] font-bold leading-none tracking-tight">
+            <p className="mt-5 text-[44px] font-bold leading-none tracking-tight text-[#2b86c4]">
               {PRICES[billing].price}
-              <span className="ml-2 text-base font-medium tracking-normal text-[#C9DCEC]">
+              <span className="ml-2 text-base font-medium tracking-normal text-[#5B6B7B]">
                 {PRICES[billing].note}
               </span>
             </p>
-            <p className="mt-3 text-sm font-semibold text-[#8EE3B8]">{PRICES[billing].value}</p>
+            <p className="mt-4 rounded-xl bg-[#FFF3D6] px-3.5 py-2 text-sm font-semibold text-[#7A4300]">
+              {PRICES[billing].value}
+            </p>
 
-            <Features items={PREMIUM_FEATURES} tone="light" />
+            <Features items={PREMIUM_FEATURES} />
 
             <div className="mt-auto pt-8">
               <SoonButton dark />
@@ -210,7 +219,7 @@ export default function Premium() {
           </section>
         </div>
 
-        <p className="mx-auto mt-8 max-w-xl text-balance text-center text-[13px] leading-relaxed text-[#4A6B8A]">
+        <p className="mx-auto mt-8 max-w-xl text-balance text-center text-[13px] leading-relaxed text-[#5B6B7B]">
           Siaga dan Perisai sedang disiapkan. Pembayaran belum dibuka, jadi belum ada tagihan apa
           pun, dan harga serta isi paket bisa berubah saat peluncuran.
         </p>
