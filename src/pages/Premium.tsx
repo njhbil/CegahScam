@@ -9,24 +9,22 @@ import { useAuth } from "../context/auth";
 type Billing = "bulanan" | "tahunan";
 
 const FREE_FEATURES = [
-  "3 cek analisis per bulan (chat, nomor, atau tangkapan layar)",
+  "3 cek analisis per bulan",
   "1 laporan darurat per bulan, lengkap dengan PDF",
-  "Riwayat analisis dan laporan",
-  "Semua materi edukasi dan kuis",
+  "Riwayat, materi edukasi, dan kuis",
 ];
 
 const TOPUP_FEATURES = [
-  "Tambahan 10 cek analisis",
-  "Tambahan 1 laporan darurat",
+  "Tambahan 10 cek analisis dan 1 laporan darurat",
   "Berlaku 30 hari sejak dibeli",
   "Tanpa langganan, beli saat perlu",
 ];
 
 const PREMIUM_FEATURES = [
-  "100 cek analisis setiap bulan, cukup untuk 3 cek sehari",
-  "Laporan darurat tanpa batas, saat kamu paling membutuhkannya",
+  "100 cek analisis per bulan, cukup untuk 3 cek sehari",
+  "Laporan darurat tanpa batas",
   "Semua fitur Waspada tetap termasuk",
-  "Bisa dibatalkan kapan saja, tanpa biaya tambahan",
+  "Berhenti kapan saja tanpa biaya tambahan",
 ];
 
 const PRICES: Record<Billing, { price: string; note: string; value: string }> = {
@@ -34,13 +32,20 @@ const PRICES: Record<Billing, { price: string; note: string; value: string }> = 
   tahunan: { price: "Rp150.000", note: "per tahun", value: "Setara Rp12.500 per bulan, hemat Rp30.000" },
 };
 
-function Check({ tone = "blue" }: { tone?: "blue" | "muted" }) {
-  const color = tone === "muted" ? "text-[#5E83A5]" : "text-[#2b86c4]";
+type Tone = "muted" | "blue" | "light";
+
+const CHECK_COLOR: Record<Tone, string> = {
+  muted: "text-[#5E83A5]",
+  blue: "text-[#2b86c4]",
+  light: "text-[#8CCBF2]",
+};
+
+function Check({ tone }: { tone: Tone }) {
   return (
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${color}`}
+      className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${CHECK_COLOR[tone]}`}
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -52,13 +57,26 @@ function Check({ tone = "blue" }: { tone?: "blue" | "muted" }) {
   );
 }
 
-function SoonButton({ primary = false }: { primary?: boolean }) {
+function Features({ items, tone }: { items: string[]; tone: Tone }) {
+  return (
+    <ul className="mt-7 flex flex-col gap-3.5 text-[15px] leading-snug">
+      {items.map((item) => (
+        <li key={item} className="flex gap-3">
+          <Check tone={tone} />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SoonButton({ dark = false }: { dark?: boolean }) {
   return (
     <button
       type="button"
       disabled
       className={`w-full cursor-not-allowed rounded-2xl py-3 text-sm font-semibold ${
-        primary ? "bg-[#2b86c4]/15 text-[#1F5F8B]" : "bg-[#E3ECF5] text-[#5E83A5]"
+        dark ? "bg-white/15 text-white" : "bg-[#E3ECF5] text-[#4A6B8A]"
       }`}
     >
       Segera hadir
@@ -77,37 +95,37 @@ export default function Premium() {
         <div className="mb-4 sm:absolute sm:left-0 sm:top-0 sm:mb-0">
           <BackLink to="/" label="Beranda" />
         </div>
-        <h1 className="text-center text-[26px] font-bold leading-tight text-[#446685] sm:text-[32px] lg:text-[40px]">
-          Pilih perlindungan yang pas untukmu
-        </h1>
-        <p className="mx-auto mt-2 max-w-xl text-balance text-center text-sm leading-relaxed text-[#3F4E5E] sm:text-[15px]">
-          Semua orang bisa mulai gratis. Kalau pesan dan telepon mencurigakan sering mampir ke
-          ponselmu, Perisai memastikan kamu tetap bisa memeriksanya sebelum terlanjur percaya.
-        </p>
-        <p className="mx-auto mt-5 w-fit max-w-full rounded-xl bg-[#EAF2FF] px-4 py-2.5 text-center text-sm text-[#1F4E79]">
-          Siaga dan Perisai sedang kami siapkan. Sambil menunggu, Waspada sudah bisa kamu pakai
-          gratis.
-        </p>
 
-        <div className="mt-8 grid gap-5 md:grid-cols-[1fr_1fr_1.15fr] md:items-stretch lg:mt-10">
+        <header className="mx-auto max-w-2xl text-center">
+          <h1 className="text-balance text-[28px] font-bold leading-tight text-[#183B56] sm:text-[36px] lg:text-[44px]">
+            Cek dulu sebelum percaya
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-balance text-base leading-relaxed text-[#3F4E5E] sm:text-lg">
+            Mulai gratis. Kalau pesan dan telepon mencurigakan makin sering masuk, Perisai
+            menemanimu memeriksa semuanya tanpa takut kehabisan kuota.
+          </p>
+        </header>
+
+        <div className="mt-12 grid gap-6 md:grid-cols-[1fr_1fr_1.2fr] md:items-stretch lg:mt-14">
           {/* Gratis */}
-          <section className="flex flex-col rounded-[28px] bg-white/60 px-6 py-7 shadow-md sm:px-7">
-            <p className="text-[13px] font-semibold text-[#5E83A5]">Gratis</p>
-            <h2 className="mt-1 text-xl font-bold text-[#183B56]">Waspada</h2>
-            <p className="mt-1 text-sm text-[#3F4E5E]">Cukup untuk memeriksa pesan yang sesekali bikin ragu.</p>
-            <p className="mt-5 text-[28px] font-bold leading-none text-[#183B56]">Rp0</p>
-            <p className="mt-2 text-[13px] text-[#5E83A5]">Kuota diperbarui setiap tanggal 1</p>
-            <ul className="mt-6 flex flex-col gap-3 text-sm text-[#26384A]">
-              {FREE_FEATURES.map((feature) => (
-                <li key={feature} className="flex gap-2.5">
-                  <Check tone="muted" />
-                  {feature}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-auto pt-7">
+          <section className="flex flex-col rounded-[28px] bg-white/60 px-6 py-8 shadow-md sm:px-8">
+            <h2 className="text-2xl font-bold text-[#183B56]">Waspada</h2>
+            <p className="mt-1.5 text-[15px] leading-snug text-[#3F4E5E]">
+              Cukup untuk pesan yang sesekali bikin ragu.
+            </p>
+            <p className="mt-7 text-[34px] font-bold leading-none tracking-tight text-[#183B56]">
+              Rp0
+              <span className="ml-2 text-sm font-medium tracking-normal text-[#4A6B8A]">selamanya</span>
+            </p>
+            <p className="mt-2 text-[13px] text-[#4A6B8A]">Kuota diperbarui setiap tanggal 1</p>
+            <div className="text-[#26384A]">
+              <Features items={FREE_FEATURES} tone="muted" />
+            </div>
+            <div className="mt-auto pt-8">
               {IsLoggedIn ? (
-                <p className="text-center text-sm font-semibold text-[#5E83A5]">Paket kamu sekarang</p>
+                <p className="rounded-2xl bg-[#EAF2FF] py-3 text-center text-sm font-semibold text-[#1F4E79]">
+                  Paket kamu sekarang
+                </p>
               ) : (
                 <Link
                   to="/register"
@@ -120,46 +138,45 @@ export default function Premium() {
           </section>
 
           {/* Isi ulang */}
-          <section className="flex flex-col rounded-[28px] bg-white px-6 py-7 shadow-md sm:px-7">
-            <p className="text-[13px] font-semibold text-[#5E83A5]">Isi Ulang</p>
-            <h2 className="mt-1 text-xl font-bold text-[#183B56]">Siaga</h2>
-            <p className="mt-1 text-sm text-[#3F4E5E]">Kuota habis saat ada pesan mencurigakan? Tambah tanpa harus berlangganan.</p>
-            <p className="mt-5 text-[28px] font-bold leading-none text-[#183B56]">
-              Rp5.000
-              <span className="ml-1.5 text-sm font-medium text-[#5E83A5]">sekali beli</span>
+          <section className="flex flex-col rounded-[28px] bg-white px-6 py-8 shadow-md sm:px-8">
+            <h2 className="text-2xl font-bold text-[#183B56]">Siaga</h2>
+            <p className="mt-1.5 text-[15px] leading-snug text-[#3F4E5E]">
+              Kuota habis saat ada yang mencurigakan? Tambah tanpa berlangganan.
             </p>
-            <p className="mt-2 text-[13px] text-[#5E83A5]">Sekitar Rp500 per cek</p>
-            <ul className="mt-6 flex flex-col gap-3 text-sm text-[#26384A]">
-              {TOPUP_FEATURES.map((feature) => (
-                <li key={feature} className="flex gap-2.5">
-                  <Check />
-                  {feature}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-auto pt-7">
+            <p className="mt-7 text-[34px] font-bold leading-none tracking-tight text-[#183B56]">
+              Rp5.000
+              <span className="ml-2 text-sm font-medium tracking-normal text-[#4A6B8A]">sekali beli</span>
+            </p>
+            <p className="mt-2 text-[13px] text-[#4A6B8A]">Sekitar Rp500 per cek</p>
+            <div className="text-[#26384A]">
+              <Features items={TOPUP_FEATURES} tone="blue" />
+            </div>
+            <div className="mt-auto pt-8">
               <SoonButton />
             </div>
           </section>
 
           {/* Premium */}
-          <section className="relative flex flex-col rounded-[28px] bg-white px-6 py-7 shadow-lg shadow-[#2b86c4]/10 ring-2 ring-[#2b86c4] sm:px-7">
-            <img
-              src={perisai}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute right-4 top-4 h-20 w-auto object-contain"
-            />
-            <p className="text-[13px] font-semibold text-[#2b86c4]">Premium</p>
-            <h2 className="mt-1 text-xl font-bold text-[#183B56]">Perisai</h2>
-            <p className="mt-1 max-w-[65%] text-sm text-[#3F4E5E]">
-              Untuk kamu yang sering jadi sasaran pesan dan telepon penipu.
-            </p>
+          <section className="flex flex-col rounded-[28px] bg-[#183B56] px-6 py-8 text-white shadow-xl shadow-[#183B56]/25 sm:px-8 md:py-10">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-3xl font-bold">Perisai</h2>
+                <p className="mt-1.5 text-[15px] leading-snug text-[#C9DCEC]">
+                  Untuk kamu yang sering jadi sasaran pesan dan telepon penipu.
+                </p>
+              </div>
+              <img
+                src={perisai}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none h-24 w-auto shrink-0 object-contain"
+              />
+            </div>
 
             <div
               role="radiogroup"
               aria-label="Periode tagihan"
-              className="mt-5 flex w-fit gap-1 rounded-full bg-[#EEF4FA] p-1"
+              className="mt-6 flex w-fit gap-1 rounded-full bg-white/10 p-1"
             >
               {(["bulanan", "tahunan"] as Billing[]).map((option) => (
                 <button
@@ -168,10 +185,8 @@ export default function Premium() {
                   role="radio"
                   aria-checked={billing === option}
                   onClick={() => setBilling(option)}
-                  className={`rounded-full px-3.5 py-1 text-xs font-semibold capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#47a8e4]/50 ${
-                    billing === option
-                      ? "bg-white text-[#1F5F8B] shadow-sm"
-                      : "text-[#5E83A5] hover:text-[#183B56]"
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+                    billing === option ? "bg-white text-[#183B56]" : "text-[#C9DCEC] hover:text-white"
                   }`}
                 >
                   {option}
@@ -179,34 +194,26 @@ export default function Premium() {
               ))}
             </div>
 
-            <p className="mt-4 text-[28px] font-bold leading-none text-[#183B56]">
+            <p className="mt-5 text-[44px] font-bold leading-none tracking-tight">
               {PRICES[billing].price}
-              <span className="ml-1.5 text-sm font-medium text-[#5E83A5]">
+              <span className="ml-2 text-base font-medium tracking-normal text-[#C9DCEC]">
                 {PRICES[billing].note}
               </span>
             </p>
-            <p className="mt-2 text-[13px] font-semibold text-[#1F7A53]">{PRICES[billing].value}</p>
+            <p className="mt-3 text-sm font-semibold text-[#8EE3B8]">{PRICES[billing].value}</p>
 
-            <ul className="mt-6 flex flex-col gap-3 text-sm text-[#26384A]">
-              {PREMIUM_FEATURES.map((feature) => (
-                <li key={feature} className="flex gap-2.5">
-                  <Check />
-                  {feature}
-                </li>
-              ))}
-            </ul>
+            <Features items={PREMIUM_FEATURES} tone="light" />
 
-            <div className="mt-auto pt-7">
-              <SoonButton primary />
+            <div className="mt-auto pt-8">
+              <SoonButton dark />
             </div>
           </section>
         </div>
 
-        <p className="mt-5 text-center text-xs text-[#5E83A5]">
-          Pembayaran belum dibuka, jadi belum ada tagihan apa pun. Harga dan isi paket bisa berubah
-          saat peluncuran.
+        <p className="mx-auto mt-8 max-w-xl text-balance text-center text-[13px] leading-relaxed text-[#4A6B8A]">
+          Siaga dan Perisai sedang disiapkan. Pembayaran belum dibuka, jadi belum ada tagihan apa
+          pun, dan harga serta isi paket bisa berubah saat peluncuran.
         </p>
-
       </div>
     </main>
   );
