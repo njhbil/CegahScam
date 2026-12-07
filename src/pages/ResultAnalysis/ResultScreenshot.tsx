@@ -104,7 +104,6 @@ export default function ResultScreenshot() {
   const levelName = risk.label.replace("Risiko ", "");
   const rekomendasi = data?.recommendations ?? [];
   const scamType = data?.scam_type ?? null;
-  const subject = location.state?.subject ?? "";
   const contactList = resolveContacts(data?.official_contact, data?.official_contacts);
 
   function handleDownloadPdf() {
@@ -117,8 +116,6 @@ export default function ResultScreenshot() {
       summary: risk.summary,
       reasons: alasan,
       recommendations: rekomendasi,
-      subjectLabel: "Platform yang Dianalisis",
-      subject,
       contacts: contactList,
     });
   }

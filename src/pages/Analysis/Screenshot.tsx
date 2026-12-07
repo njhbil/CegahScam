@@ -1,46 +1,27 @@
-import PlatformPicker from "../../components/PlatformPicker";
-import { platformLabel } from "../../lib/platforms";
 import { useNavigate } from "react-router-dom";
 import { showFileError } from "../../utils/popup";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import AnalysisHook from "../../components/AnalysisHook";
 import BackLink from "../../components/BackLink";
 import { apiUrl } from "../../lib/api";
-import {
-  clearDraft,
-  readDraft,
-  writeDraft,
-} from "../../lib/draft";
 import LoadingOverlay from "../../components/LoadingOverlay";
 import useQuotaGate from "../../hooks/useQuotaGate";
 import { errorMessage, readApiResponse } from "../../lib/apiResponse";
 
 import { riskCategory } from "../../lib/risk";
 
-type ScreenshotDraft = {
-  platform: string;
-};
-
-const DRAFT_KEY = "analysis-screenshot";
-
 export default function Screenshot() {
   const { ensureQuota, recordQuota } = useQuotaGate("analysis");
-  const [draft] = useState(() => readDraft<ScreenshotDraft>(DRAFT_KEY));
   const [fileBukti, setFileBukti] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [platform, setPlatform] = useState(draft?.platform ?? "");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const isDirty = Boolean(fileBukti || platform);
+  const isDirty = Boolean(fileBukti);
   const leaveWarning = isDirty
     ? "Isian ini tidak akan tersimpan dan akan dihapus dari perangkat, termasuk file bukti yang sudah dipilih."
     : undefined;
-
-  useEffect(() => {
-    writeDraft<ScreenshotDraft>(DRAFT_KEY, { platform });
-  }, [platform]);
 
   const handlePilihFile = (file?: File) => {
     if (!file) return;
@@ -67,12 +48,6 @@ export default function Screenshot() {
     setLoading(true);
     setError("");
 
-    if (!platform.trim()) {
-      setError("Pilih platform atau aplikasinya dulu.");
-      setLoading(false);
-      return;
-    }
-
     if (!fileBukti) {
       setError("File bukti pesan harus diunggah.");
       setLoading(false);
@@ -80,7 +55,6 @@ export default function Screenshot() {
     }
 
     const fd = new FormData();
-    fd.append("platform", platformLabel(platform.trim()));
     fd.append(
       "fileBukti",
       fileBukti
@@ -93,22 +67,21 @@ export default function Screenshot() {
         });
 
         const data = await readApiResponse(res);
-        clearDraft(DRAFT_KEY);
         recordQuota({
           type: "analysis",
           item: {
             typeLabel: "Tangkapan layar",
-            input: `Tangkapan layar dari ${platformLabel(platform)}`,
+            input: `Tangkapan layar: ${fileBukti.name}`,
             riskCategory: riskCategory(
             (data as { risk_category?: string }).risk_category,
             (data as { risk_score?: number }).risk_score,
           ),
             riskScore: (data as { risk_score?: number }).risk_score ?? 0,
             route: "/analysis/resultscreenshot",
-            state: { result: data, subject: platformLabel(platform) },
+            state: { result: data },
           },
         });
-        navigate("/analysis/resultscreenshot", { state: { result: data, subject: platformLabel(platform) } });
+        navigate("/analysis/resultscreenshot", { state: { result: data } });
     } catch (error) {
       console.error("Terjadi kesalahan:", error);
       setError(errorMessage(error));   
@@ -133,7 +106,6 @@ export default function Screenshot() {
             to="/analysis"
             label="pilihan analisis"
             confirmMessage={leaveWarning}
-            onConfirmLeave={() => clearDraft(DRAFT_KEY)}
           />
         </div>
         <AnalysisHook />
@@ -170,22 +142,9 @@ export default function Screenshot() {
           <h1>Silahkan isi pertanyaan berikut</h1>
         </div>
         <form className="form-body" onSubmit={submitForm}>
-          <fieldset id="bank-ewallet" className="form-fieldset">
-            <legend className="form-legend">
-              <span className="form-badge">1</span>
-              <span>
-                Pilih Platform / Aplikasi yang digunakan untuk transaksi
-                <span className="ml-1 font-normal text-slate-400">
-                  (pilih yang sesuai)
-                </span>
-              </span>
-            </legend>
-            <PlatformPicker value={platform} onChange={setPlatform} />
-          </fieldset>
-
           <fieldset id="bukti-upload" className="form-fieldset">
             <legend className="form-legend items-start">
-              <span className="form-badge mt-0.5">2</span>
+              <span className="form-badge mt-0.5">1</span>
 
               <span className="flex flex-col gap-1">
                 <span>Bukti Pesan</span>

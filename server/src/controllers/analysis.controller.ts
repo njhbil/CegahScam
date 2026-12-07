@@ -96,16 +96,11 @@ export const analyzeScreenshot = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "File bukti screenshot harus diunggah." });
   }
 
-  const { platform } = req.body ?? { };
-
-  if(!platform) {
-    return res.status(400).json({ message: "platform tidak boleh kosong." });
-  }
-  const tooLong = findTooLong([["Platform", platform, 50]]);
-  if (tooLong) return res.status(400).json({ message: tooLong });
-
+  // Klien tidak lagi memilih platform, dan ai-service terbaru mengabaikan field ini.
+  // Tetap dikirim agar ai-service versi lama (yang mewajibkannya) tidak menolak dengan 422.
+  // Hapus baris ini setelah ai-service di VPS diperbarui.
   const fd = new FormData();
-  fd.append("platform", String(platform));
+  fd.append("platform", "Tangkapan layar");
   fd.append(
     "image",
     new Blob([new Uint8Array(req.file.buffer)], { type: req.file.mimetype }),
@@ -128,13 +123,13 @@ export const analyzeScreenshot = async (req: Request, res: Response) => {
     const data = await aiRes.json();
 
     if (!aiRes.ok) {
-        return sendAiError(res, aiRes.status, data, "Terjadi kesalahan saat menganalisis platform chat.");
+        return sendAiError(res, aiRes.status, data, "Terjadi kesalahan saat menganalisis tangkapan layar.");
     }
     return res.status(200).json(data);
   
   } catch (error) {
-    console.error("Error analyzing chat message:", error);
-    return res.status(500).json({ message: "Terjadi kesalahan internal server saat menganalisis tangkapan layar chat." });
+    console.error("Error analyzing screenshot:", error);
+    return res.status(500).json({ message: "Terjadi kesalahan internal server saat menganalisis tangkapan layar." });
   }
 
 }
