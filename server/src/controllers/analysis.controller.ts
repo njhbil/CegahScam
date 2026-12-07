@@ -96,11 +96,7 @@ export const analyzeScreenshot = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "File bukti screenshot harus diunggah." });
   }
 
-  // Klien tidak lagi memilih platform, dan ai-service terbaru mengabaikan field ini.
-  // Tetap dikirim agar ai-service versi lama (yang mewajibkannya) tidak menolak dengan 422.
-  // Hapus baris ini setelah ai-service di VPS diperbarui.
   const fd = new FormData();
-  fd.append("platform", "Tangkapan layar");
   fd.append(
     "image",
     new Blob([new Uint8Array(req.file.buffer)], { type: req.file.mimetype }),
