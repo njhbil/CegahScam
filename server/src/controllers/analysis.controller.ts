@@ -44,10 +44,6 @@ export const analyzePhoneNumber = async (req: Request, res: Response) => {
 }
 
 export const analyzeChat = async (req: Request, res: Response) => {
-  if(!req.file) {
-    return res.status(400).json({ message: "File bukti pesan harus diunggah." });
-  }
-
   const { pesan } = req.body ?? { };
 
   if(!pesan) {
@@ -58,11 +54,6 @@ export const analyzeChat = async (req: Request, res: Response) => {
 
   const fd = new FormData();
   fd.append("text_content", String(pesan));
-  fd.append(
-    "image",
-    new Blob([new Uint8Array(req.file.buffer)], { type: req.file.mimetype }),
-    req.file.originalname
-  );  
 
   try {
     const aiRes = await fetch(

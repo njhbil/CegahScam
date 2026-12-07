@@ -1,5 +1,4 @@
 import { useNavigate } from "react-router-dom";
-import { showFileError } from "../../utils/popup";
 import { useEffect, useState } from "react";
 import AnalysisHook from "../../components/AnalysisHook";
 import BackLink from "../../components/BackLink";
@@ -24,39 +23,19 @@ const DRAFT_KEY = "analysis-chat";
 export default function Chat() {
   const { ensureQuota, recordQuota } = useQuotaGate("analysis");
   const [draft] = useState(() => readDraft<ChatDraft>(DRAFT_KEY));
-  const [fileBukti, setFileBukti] = useState<File | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [pesan, setPesan] = useState(draft?.pesan ?? "");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const isDirty = Boolean(fileBukti || pesan);
+  const isDirty = Boolean(pesan);
   const leaveWarning = isDirty
-    ? "Isian ini tidak akan tersimpan dan akan dihapus dari perangkat, termasuk file bukti yang sudah dipilih."
+    ? "Isian ini tidak akan tersimpan dan akan dihapus dari perangkat."
     : undefined;
 
   useEffect(() => {
     writeDraft<ChatDraft>(DRAFT_KEY, { pesan });
   }, [pesan]);
-
-  const handlePilihFile = (file?: File) => {
-    if (!file) return;
-
-    const formatValid = ["image/jpeg", "image/png", "image/webp"];
-
-    if (!formatValid.includes(file.type)) {
-      void showFileError("Format file harus JPG, PNG, atau WEBP.");
-      return;
-    }
-
-    if (file.size > 15 * 1024 * 1024) {
-      void showFileError("Ukuran file maksimal 15 MB.");
-      return;
-    }
-
-    setFileBukti(file);
-  };
 
   async function submitForm(e: React.FormEvent<HTMLFormElement> ) {
     e.preventDefault();
@@ -64,20 +43,17 @@ export default function Chat() {
     setLoading(true);
       setError("");
 
-    if(!fileBukti) {
-      setError("File bukti pesan harus diunggah.");
+    if (!pesan.trim()) {
+      setError("Pesan tidak boleh kosong.");
       setLoading(false);
       return;
     }
 
-    const fd = new FormData();
-    fd.append("pesan", pesan);
-    fd.append("fileBukti", fileBukti);
-
    try {
       const res = await fetch(apiUrl("/api/analysis/chat"), {
         method: "POST",
-        body: fd,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pesan }),
       });
       
       const data = await readApiResponse(res);
@@ -86,7 +62,7 @@ export default function Chat() {
         type: "analysis",
         item: {
           typeLabel: "Pesan chat",
-          input: shorten(pesan || "Tangkapan layar percakapan"),
+          input: shorten(pesan),
           riskCategory: riskCategory(
             (data as { risk_category?: string }).risk_category,
             (data as { risk_score?: number }).risk_score,
@@ -176,70 +152,6 @@ export default function Chat() {
             ></textarea>
           </fieldset>
 
-          <fieldset id="bukti-upload" className="form-fieldset">
-            <legend className="form-legend items-start">
-              <span className="form-badge mt-0.5">2</span>
-
-              <span className="flex flex-col gap-1">
-                <span>Bukti Pesan</span>
-
-                <span className="text-xs font-normal text-slate-400">
-                  Unggah file bukti pesan (format JPG, PNG, WEBP maks 15 MB)
-                </span>
-              </span>
-            </legend>
-
-            <input
-              id="bukti-file"
-              type="file"
-              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={(e) => handlePilihFile(e.target.files?.[0])}
-            />
-
-            <label
-              htmlFor="bukti-file"
-              onDragOver={(e) => {
-                e.preventDefault();
-                setIsDragging(true);
-              }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setIsDragging(false);
-                handlePilihFile(e.dataTransfer.files[0]);
-              }}
-              className={`form-upload ${
-                isDragging
-                  ? "border-[#52789A] bg-[#D9E7F2]"
-                  : "border-[#B9C8DA] bg-[#C9D7E3]/60 hover:border-[#52789A]"
-              }`}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                className="h-6 w-6 text-[#52789A]"
-                aria-hidden="true"
-              >
-                <path d="M5 20h14v-2H5v2zm7-18-5.5 5.5 1.42 1.42L11 6.83V16h2V6.83l3.08 3.09 1.42-1.42L12 2z" />
-              </svg>
-
-              <span className="text-sm font-semibold text-[#52789A]">
-                Tarik dan lepas file di sini
-              </span>
-
-              <span className="rounded-full bg-[#A5C6FF] px-7 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#8DB5F7]">
-                Pilih File
-              </span>
-
-              {fileBukti && (
-                <span className="max-w-full truncate text-xs text-[#52789A]">
-                  File dipilih: {fileBukti.name}
-                </span>
-              )}
-            </label>  
-          </fieldset>
 
     {error && (
             <div className="mt-4 rounded-md bg-[#FEE2E2] p-4 text-sm text-[#B91C1C]">

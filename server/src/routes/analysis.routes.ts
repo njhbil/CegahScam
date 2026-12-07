@@ -21,7 +21,7 @@ const upload = multer ({
 router.post("/phone", analyzePhoneNumber);
 
 // Route for analyzing chat messages
-router.post("/chat", upload.single("fileBukti"), analyzeChat);
+router.post("/chat", analyzeChat);
 
 // Route for analyzing screenshots
 router.post("/screenshot", upload.single("fileBukti"), analyzeScreenshot);

@@ -138,7 +138,9 @@ function ProfileMenu() {
             <Avatar className="h-11 w-11" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-[#183B56]">{name}</p>
-              <p className="text-xs text-[#5E83A5]">Akun CegahScam</p>
+              <p className="text-xs text-[#5E83A5]">
+                {quota?.unlimited ? unlimitedLabel(username) : "Paket Waspada"}
+              </p>
             </div>
           </div>
 
@@ -187,6 +189,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const { IsLoggedIn, username } = useAuth();
+  const quota = useQuota();
   const handleLogout = useLogoutFlow();
 
   useEffect(() => {
@@ -308,7 +311,9 @@ export default function Navbar() {
                       <p className="truncate text-sm font-bold text-[#183B56]">
                         {username || "Pengguna"}
                       </p>
-                      <p className="text-xs text-[#5E83A5]">Akun CegahScam</p>
+                      <p className="text-xs text-[#5E83A5]">
+                        {quota?.unlimited ? unlimitedLabel(username) : "Paket Waspada"}
+                      </p>
                     </div>
                   </div>
                   {accountLinks.map((link) => (
