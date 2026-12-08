@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import robotLaptop from "../assets/Robots/robot-laptop.webp";
 import AdminActivity from "../components/AdminActivity";
+import AdminChart from "../components/AdminChart";
 import BackLink from "../components/BackLink";
 import Robot from "../components/Robot";
 import usePageTitle from "../hooks/usePageTitle";
@@ -62,54 +63,6 @@ function Total({ label, value, note }: { label: string; value: number; note: str
   );
 }
 
-type Series = { label: string; color: string; values: number[] };
-
-function BarChart({ title, dates, series }: { title: string; dates: string[]; series: Series[] }) {
-  const peak = Math.max(1, ...series.flatMap((item) => item.values));
-  const height = (value: number) => ({ height: value ? `${Math.max(4, (value / peak) * 100)}%` : "0" });
-
-  return (
-    <section className={CARD}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-[#26384A]">{title}</h2>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#3F4E5E]">
-          {series.map((item) => (
-            <li key={item.label} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${item.color}`} />
-              {item.label}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <p className="mt-1 text-[13px] text-[#5B6B7B]">Tertinggi {peak.toLocaleString("id-ID")} per hari.</p>
-      <ol className="mt-5 flex h-40 items-end gap-1 border-b border-[#D5DEEA] sm:gap-2.5">
-        {dates.map((date, day) => {
-          const text = `${formatDate(date, { day: "numeric", month: "long" })}: ${series
-            .map((item) => `${item.values[day]} ${item.label.toLowerCase()}`)
-            .join(", ")}`;
-          return (
-            <li key={date} title={text} className="flex h-full flex-1 items-end justify-center gap-px sm:gap-0.5">
-              <span className="sr-only">{text}</span>
-              {series.map((item) => (
-                <span
-                  key={item.label}
-                  aria-hidden="true"
-                  style={height(item.values[day])}
-                  className={`flex-1 rounded-t-sm sm:max-w-4 ${item.color}`}
-                />
-              ))}
-            </li>
-          );
-        })}
-      </ol>
-      <div aria-hidden="true" className="mt-2 flex justify-between text-xs tabular-nums text-[#5B6B7B]">
-        <span>{formatDate(dates[0], { day: "numeric", month: "short" })}</span>
-        <span>Hari ini</span>
-      </div>
-    </section>
-  );
-}
-
 function Visitors({ days }: { days: Visit[] }) {
   const now = days[days.length - 1];
   return (
@@ -119,13 +72,13 @@ function Visitors({ days }: { days: Visit[] }) {
         <Total label="Membuka Analisis" value={now.opened} note="Pengunjung hari ini yang ke halaman Analisis" />
         <Total label="Melakukan analisis" value={now.analysed} note="Akun yang menganalisis hari ini" />
       </dl>
-      <BarChart
-        title="Pengunjung 14 hari terakhir"
+      <AdminChart
+        title="Pengunjung per hari"
         dates={days.map((day) => day.date)}
         series={[
-          { label: "Pengunjung", color: "bg-[#ADCEFF]", values: days.map((day) => day.visitors) },
-          { label: "Buka Analisis", color: "bg-[#2b86c4]", values: days.map((day) => day.opened) },
-          { label: "Menganalisis", color: "bg-[#26384A]", values: days.map((day) => day.analysed) },
+          { label: "Pengunjung", color: "bg-[#2b86c4]", values: days.map((day) => day.visitors) },
+          { label: "Buka Analisis", color: "bg-[#d97706]", values: days.map((day) => day.opened) },
+          { label: "Menganalisis", color: "bg-[#6d4aa8]", values: days.map((day) => day.analysed) },
         ]}
       />
     </>
@@ -358,12 +311,12 @@ export default function Admin() {
 
             {stats.visits && <Visitors days={stats.visits} />}
 
-            <BarChart
-              title="Analisis dan darurat 14 hari terakhir"
+            <AdminChart
+              title="Analisis dan darurat per hari"
               dates={stats.trend.map((day) => day.date)}
               series={[
                 { label: "Analisis", color: "bg-[#2b86c4]", values: stats.trend.map((day) => day.analysis) },
-                { label: "Darurat", color: "bg-[#F59E0B]", values: stats.trend.map((day) => day.emergency) },
+                { label: "Darurat", color: "bg-[#d97706]", values: stats.trend.map((day) => day.emergency) },
               ]}
             />
 
