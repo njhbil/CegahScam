@@ -44,7 +44,7 @@ app.use(
 );
 // Riwayat memuat hasil analisis, jadi batas ukurannya lebih besar dan hanya untuk akun yang sudah masuk.
 app.use("/api/account", requireAuth, express.json({ limit: "2mb" }), accountRouter);
-app.use(express.json({ limit: "32kb" }));
+app.use(express.json({ limit: "64kb" }));
 
 // Setiap analisis memanggil LLM berbayar: wajib masuk dan dibatasi per akun.
 const aiKey = (_req: Request, res: Response) => String((res.locals.user as User).id);

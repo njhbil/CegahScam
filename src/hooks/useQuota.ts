@@ -6,14 +6,15 @@ import type { Quota } from "../lib/quota";
 // null = belum dimuat atau server tidak terjangkau.
 export default function useQuota() {
   const { username } = useAuth();
-  const [quota, setQuota] = useState<Quota | null>(null);
+  // Disimpan bersama pemiliknya, supaya status akun sebelumnya tidak terbawa saat ganti akun.
+  const [loaded, setLoaded] = useState<{ username: string; quota: Quota | null } | null>(null);
 
   useEffect(() => {
     if (!username) return;
     let active = true;
     const load = () => {
       void fetchQuota(username).then((next) => {
-        if (active) setQuota(next);
+        if (active) setLoaded({ username, quota: next });
       });
     };
     load();
@@ -24,5 +25,5 @@ export default function useQuota() {
     };
   }, [username]);
 
-  return quota;
+  return loaded && loaded.username === username ? loaded.quota : null;
 }

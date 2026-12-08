@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import robotLaptop from "../assets/Robots/robot-laptop.webp";
 import AdminActivity from "../components/AdminActivity";
 import BackLink from "../components/BackLink";
@@ -245,24 +245,27 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch(apiUrl("/api/admin/stats"));
-      // Server menjawab 404 untuk akun yang bukan admin.
-      if (res.status === 404) return setDenied(true);
-      setStats(await readApiResponse<Stats>(res));
-      setUpdatedAt(Date.now());
-      setError("");
-    } catch (problem) {
-      setError(errorMessage(problem));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // Menaikkan angka ini memuat ulang data.
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    fetch(apiUrl("/api/admin/stats"))
+      .then(async (res) => {
+        // Server menjawab 404 untuk akun yang bukan admin.
+        if (res.status === 404) return active && setDenied(true);
+        const next = await readApiResponse<Stats>(res);
+        if (!active) return;
+        setStats(next);
+        setUpdatedAt(Date.now());
+        setError("");
+      })
+      .catch((problem) => active && setError(errorMessage(problem)))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [version]);
 
   if (denied) return <NotFound />;
 
@@ -302,7 +305,7 @@ export default function Admin() {
                 disabled={loading}
                 onClick={() => {
                   setLoading(true);
-                  void load();
+                  setVersion((value) => value + 1);
                 }}
                 className="flex items-center gap-2 rounded-2xl bg-[#2b86c4] px-6 py-3 text-[15px] font-semibold text-white shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#47a8e4] hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#47a8e4]/25 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
               >

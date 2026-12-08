@@ -22,12 +22,19 @@ export default function useVisitCounter() {
     try {
       const visit = todayVisit();
       if (visit.web && (visit.analysis || !analysis)) return;
-      localStorage.setItem(KEY, JSON.stringify({ ...visit, web: true, analysis: visit.analysis || analysis }));
+      // Nomornya disimpan dulu; tanda terkirim menyusul setelah server menerima.
+      localStorage.setItem(KEY, JSON.stringify(visit));
       void fetch(apiUrl("/api/visit"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ visitor: visit.visitor, analysis }),
-      }).catch(() => undefined);
+      })
+        .then((res) => {
+          if (!res.ok) return;
+          const sent = todayVisit();
+          localStorage.setItem(KEY, JSON.stringify({ ...sent, web: true, analysis: sent.analysis || analysis }));
+        })
+        .catch(() => undefined);
     } catch {
       // Penyimpanan browser diblokir: kunjungan tidak dihitung.
     }

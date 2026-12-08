@@ -39,3 +39,7 @@ coverage/
 
 # aset yang belum dipakai aplikasi
 src/assets/Robots/robot-arsip.webp
+
+# video demo dan arsip sementara
+*.mp4
+*.tgz
