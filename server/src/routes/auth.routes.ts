@@ -37,7 +37,15 @@ const perUsername = rateLimit({
   key: (req) => normalizeUsername(req.body?.username),
 });
 
-router.post("/register", perIp, register);
+// Batas pendaftaran untuk seluruh server, supaya database tidak bisa dibanjiri akun palsu.
+const allSignups = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: Number(process.env.SIGNUP_HOURLY_LIMIT || 200),
+  message: "Pendaftaran sedang ramai. Coba lagi beberapa saat lagi.",
+  key: () => "signup",
+});
+
+router.post("/register", perIp, allSignups, register);
 router.post("/login", perIp, perAccount, perUsername, login);
 // Percobaan kata sandi saat menghubungkan Google, dibatasi per token Google.
 const perGoogleToken = rateLimit({

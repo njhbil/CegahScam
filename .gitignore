@@ -28,3 +28,14 @@ dist-ssr
 
 # database akun
 server/data/
+
+# database, kunci, dan hasil tes
+*.db
+*.db-wal
+*.db-shm
+*.pem
+*.key
+coverage/
+
+# aset yang belum dipakai aplikasi
+src/assets/Robots/robot-arsip.webp

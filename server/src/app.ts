@@ -13,7 +13,13 @@ import supportRouter from "./routes/support.routes";
 import type { User } from "./lib/auth";
 import { isUnlimited } from "./lib/quota";
 import { quotaGuard } from "./middleware/quota";
-import { rateLimit, requireAuth, sameSiteOnly, securityHeaders } from "./middleware/security";
+import {
+  concurrencyLimit,
+  rateLimit,
+  requireAuth,
+  sameSiteOnly,
+  securityHeaders,
+} from "./middleware/security";
 
 const app = express();
 
@@ -25,6 +31,16 @@ app.disable("x-powered-by");
 app.use(securityHeaders);
 app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:5173" }));
 app.use(sameSiteOnly);
+// Pagar umum terhadap banjir permintaan dari satu alamat.
+app.use(
+  "/api",
+  rateLimit({
+    windowMs: 60_000,
+    max: Number(process.env.API_MINUTE_LIMIT || 300),
+    message: "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.",
+    key: (req) => req.ip ?? "",
+  })
+);
 // Riwayat memuat hasil analisis, jadi batas ukurannya lebih besar dan hanya untuk akun yang sudah masuk.
 app.use("/api/account", requireAuth, express.json({ limit: "2mb" }), accountRouter);
 app.use(express.json({ limit: "32kb" }));
@@ -46,7 +62,11 @@ const aiPerDay = rateLimit({
 // Akun tim tidak kena batas harian. Batas per menit tetap berlaku untuk menjaga AI service.
 const aiDaily = (req: Request, res: Response, next: NextFunction) =>
   isUnlimited(res.locals.user as User) ? next() : aiPerDay(req, res, next);
-const aiGuard = [requireAuth, aiPerMinute, aiDaily];
+const aiBusy = concurrencyLimit(
+  Number(process.env.AI_CONCURRENT_LIMIT || 6),
+  "Server sedang ramai. Coba lagi sebentar lagi."
+);
+const aiGuard = [requireAuth, aiBusy, aiPerMinute, aiDaily];
 
 // Routes
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));

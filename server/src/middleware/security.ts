@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { currentUser } from "../lib/auth";
 
@@ -31,6 +32,9 @@ export const requireAuth = (req: Request, res: Response, next: NextFunction) => 
   next();
 };
 
+// Batas jumlah kunci, supaya banjir kunci palsu tidak menghabiskan memori.
+const MAX_KEYS = 20_000;
+
 // Pembatas sederhana di memori. Cukup untuk satu proses server; hitungan reset saat restart.
 export const rateLimit = (options: {
   windowMs: number;
@@ -46,11 +50,14 @@ export const rateLimit = (options: {
   }, options.windowMs).unref();
 
   return (req: Request, res: Response, next: NextFunction) => {
-    const key = options.key(req, res);
+    // Kunci bisa berasal dari isian pengguna, jadi disimpan sebagai hash berukuran tetap.
+    const key = createHash("sha256").update(options.key(req, res)).digest("base64");
     const now = Date.now();
     let entry = hits.get(key);
     if (!entry || entry.resetAt <= now) {
       entry = { count: 0, resetAt: now + options.windowMs };
+      hits.delete(key);
+      if (hits.size >= MAX_KEYS) hits.delete(hits.keys().next().value as string);
       hits.set(key, entry);
     }
     entry.count += 1;
@@ -58,6 +65,22 @@ export const rateLimit = (options: {
       res.setHeader("Retry-After", Math.ceil((entry.resetAt - now) / 1000));
       return res.status(429).json({ message: options.message });
     }
+    next();
+  };
+};
+
+// Unggahan ditampung di memori, jadi jumlah proses berat yang berjalan bersamaan dibatasi.
+export const concurrencyLimit = (max: number, message: string) => {
+  let active = 0;
+  return (_req: Request, res: Response, next: NextFunction) => {
+    if (active >= max) {
+      res.setHeader("Retry-After", "30");
+      return res.status(503).json({ message });
+    }
+    active += 1;
+    res.once("close", () => {
+      active -= 1;
+    });
     next();
   };
 };
