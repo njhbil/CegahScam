@@ -382,13 +382,13 @@ export default function Education() {
             <div style={{ animationDelay: "0.65s" }} className="cs-enter order-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center lg:col-start-1 lg:row-start-2 lg:justify-start">
               <a
                 href="#modus"
-                className="whitespace-nowrap rounded-2xl bg-[#2b86c4] px-5 py-2.5 text-center text-[15px] font-semibold text-white shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#47a8e4] hover:shadow-lg"
+                className="whitespace-nowrap rounded-2xl bg-[#2b86c4] px-6 py-3 text-center text-[15px] font-semibold text-white shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#47a8e4] hover:shadow-lg sm:text-base"
               >
                 Mulai dari modus terkini
               </a>
               <Link
                 to="/analysis"
-                className="whitespace-nowrap rounded-2xl bg-white px-5 py-2.5 text-center text-[15px] font-semibold text-[#2b86c4] shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#EAF6FD] hover:shadow-lg"
+                className="whitespace-nowrap rounded-2xl bg-white px-6 py-3 text-center text-[15px] font-semibold text-[#2b86c4] shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#EAF6FD] hover:shadow-lg sm:text-base"
               >
                 Periksa pesan mencurigakan
               </Link>
