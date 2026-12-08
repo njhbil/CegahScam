@@ -42,6 +42,13 @@ db.exec(`
     created_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, id)
   );
+
+  CREATE TABLE IF NOT EXISTS visits (
+    date     TEXT NOT NULL,
+    visitor  TEXT NOT NULL,
+    analysis INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (date, visitor)
+  );
 `);
 
 // Database lama belum punya kolom akun Google.

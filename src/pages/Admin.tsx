@@ -10,6 +10,7 @@ import NotFound from "./NotFound";
 
 type Group = { label: string; total: number };
 type Day = { date: string; analysis: number; emergency: number };
+type Visit = { date: string; visitors: number; opened: number; analysed: number };
 type Account = {
   id?: number;
   username: string;
@@ -24,6 +25,7 @@ type Account = {
 type Stats = {
   totals: { users: number; newUsers: number; googleUsers: number; analysis: number; emergency: number };
   trend: Day[];
+  visits?: Visit[];
   analysisTypes: Group[];
   risks: Group[];
   emergencyKinds: Group[];
@@ -60,43 +62,73 @@ function Total({ label, value, note }: { label: string; value: number; note: str
   );
 }
 
-function Trend({ days }: { days: Day[] }) {
-  const peak = Math.max(1, ...days.flatMap((day) => [day.analysis, day.emergency]));
+type Series = { label: string; color: string; values: number[] };
+
+function BarChart({ title, dates, series }: { title: string; dates: string[]; series: Series[] }) {
+  const peak = Math.max(1, ...series.flatMap((item) => item.values));
   const height = (value: number) => ({ height: value ? `${Math.max(4, (value / peak) * 100)}%` : "0" });
 
   return (
     <section className={CARD}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-[#26384A]">14 hari terakhir</h2>
-        <ul className="flex gap-4 text-[13px] text-[#3F4E5E]">
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-[#2b86c4]" />
-            Analisis
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
-            Darurat
-          </li>
+        <h2 className="text-lg font-bold text-[#26384A]">{title}</h2>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#3F4E5E]">
+          {series.map((item) => (
+            <li key={item.label} className="flex items-center gap-1.5">
+              <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm ${item.color}`} />
+              {item.label}
+            </li>
+          ))}
         </ul>
       </div>
       <p className="mt-1 text-[13px] text-[#5B6B7B]">Tertinggi {peak.toLocaleString("id-ID")} per hari.</p>
       <ol className="mt-5 flex h-40 items-end gap-1 border-b border-[#D5DEEA] sm:gap-2.5">
-        {days.map((day) => {
-          const text = `${formatDate(day.date, { day: "numeric", month: "long" })}: ${day.analysis} analisis, ${day.emergency} darurat`;
+        {dates.map((date, day) => {
+          const text = `${formatDate(date, { day: "numeric", month: "long" })}: ${series
+            .map((item) => `${item.values[day]} ${item.label.toLowerCase()}`)
+            .join(", ")}`;
           return (
-            <li key={day.date} title={text} className="flex h-full flex-1 items-end justify-center gap-px sm:gap-0.5">
+            <li key={date} title={text} className="flex h-full flex-1 items-end justify-center gap-px sm:gap-0.5">
               <span className="sr-only">{text}</span>
-              <span aria-hidden="true" style={height(day.analysis)} className="w-1/2 max-w-4 rounded-t-sm bg-[#2b86c4]" />
-              <span aria-hidden="true" style={height(day.emergency)} className="w-1/2 max-w-4 rounded-t-sm bg-[#F59E0B]" />
+              {series.map((item) => (
+                <span
+                  key={item.label}
+                  aria-hidden="true"
+                  style={height(item.values[day])}
+                  className={`flex-1 rounded-t-sm sm:max-w-4 ${item.color}`}
+                />
+              ))}
             </li>
           );
         })}
       </ol>
       <div aria-hidden="true" className="mt-2 flex justify-between text-xs tabular-nums text-[#5B6B7B]">
-        <span>{formatDate(days[0].date, { day: "numeric", month: "short" })}</span>
+        <span>{formatDate(dates[0], { day: "numeric", month: "short" })}</span>
         <span>Hari ini</span>
       </div>
     </section>
+  );
+}
+
+function Visitors({ days }: { days: Visit[] }) {
+  const now = days[days.length - 1];
+  return (
+    <>
+      <dl className={`${CARD} grid divide-y divide-[#D5DEEA] sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-0`}>
+        <Total label="Pengunjung hari ini" value={now.visitors} note="Termasuk yang belum masuk" />
+        <Total label="Membuka Analisis" value={now.opened} note="Pengunjung hari ini yang ke halaman Analisis" />
+        <Total label="Melakukan analisis" value={now.analysed} note="Akun yang menganalisis hari ini" />
+      </dl>
+      <BarChart
+        title="Pengunjung 14 hari terakhir"
+        dates={days.map((day) => day.date)}
+        series={[
+          { label: "Pengunjung", color: "bg-[#ADCEFF]", values: days.map((day) => day.visitors) },
+          { label: "Buka Analisis", color: "bg-[#2b86c4]", values: days.map((day) => day.opened) },
+          { label: "Menganalisis", color: "bg-[#26384A]", values: days.map((day) => day.analysed) },
+        ]}
+      />
+    </>
   );
 }
 
@@ -321,7 +353,16 @@ export default function Admin() {
               <Total label="Total laporan darurat" value={stats.totals.emergency} note="Kebocoran data dan kerugian uang" />
             </dl>
 
-            <Trend days={stats.trend} />
+            {stats.visits && <Visitors days={stats.visits} />}
+
+            <BarChart
+              title="Analisis dan darurat 14 hari terakhir"
+              dates={stats.trend.map((day) => day.date)}
+              series={[
+                { label: "Analisis", color: "bg-[#2b86c4]", values: stats.trend.map((day) => day.analysis) },
+                { label: "Darurat", color: "bg-[#F59E0B]", values: stats.trend.map((day) => day.emergency) },
+              ]}
+            />
 
             <div className="grid gap-5 md:grid-cols-3">
               <Breakdown title="Jenis analisis" items={stats.analysisTypes} />
@@ -339,7 +380,8 @@ export default function Admin() {
 
             <p className="text-center text-[13px] leading-relaxed text-[#5B6B7B]">
               Angka analisis dan darurat dihitung dari riwayat yang tersimpan, paling banyak 50 per jenis untuk tiap
-              akun. Akun yang sudah dihapus tidak ikut dihitung. Isi riwayat adalah data pribadi pengguna, jadi buka
+              akun. Akun yang sudah dihapus tidak ikut dihitung. Pengunjung dihitung per browser per hari, sejak fitur ini
+              dipasang. Isi riwayat adalah data pribadi pengguna, jadi buka
               seperlunya dan jangan disebarkan.
             </p>
           </div>

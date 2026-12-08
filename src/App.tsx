@@ -28,6 +28,7 @@ import Legal from "./pages/Legal";
 import RequireAuth from "./components/RequireAuth";
 import Premium from "./pages/Premium";
 import Admin from "./pages/Admin";
+import useVisitCounter from "./hooks/useVisitCounter";
 
 function ScrollToTop() {
   const { key } = useLocation();
@@ -54,6 +55,7 @@ function PopupNavigation() {
 
 function App() {
   const pageLocation = useLocation();
+  useVisitCounter();
   const hideFooter = ["/login", "/register"].includes(pageLocation.pathname);
 
   return (

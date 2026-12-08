@@ -10,6 +10,7 @@ import analysisRouter from "./routes/analysis.routes";
 import authRouter from "./routes/auth.routes";
 import emergencyRouter from "./routes/emergency.router";
 import supportRouter from "./routes/support.routes";
+import visitRouter from "./routes/visit.routes";
 import type { User } from "./lib/auth";
 import { isUnlimited } from "./lib/quota";
 import { quotaGuard } from "./middleware/quota";
@@ -75,6 +76,7 @@ app.use("/api/admin", requireAuth, adminRouter);
 app.use("/api/analysis", aiGuard, quotaGuard("analysis"), analysisRouter);
 app.use("/api/emergency", aiGuard, quotaGuard("emergency"), emergencyRouter);
 app.use("/api/support", supportRouter);
+app.use("/api/visit", visitRouter);
 
 // Hasil `npm run build` frontend disajikan dari server yang sama (satu domain).
 const frontendDir = path.resolve(process.env.FRONTEND_DIR || "../dist");

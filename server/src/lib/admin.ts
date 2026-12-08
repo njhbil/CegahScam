@@ -2,6 +2,7 @@ import { findUser } from "./auth";
 import type { User } from "./auth";
 import { db } from "./db";
 import { today } from "./quota";
+import { visitStats } from "./visits";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TREND_DAYS = 14;
@@ -70,6 +71,7 @@ export const adminStats = () => {
       emergency: sum("emergency"),
     },
     trend,
+    visits: visitStats(trend.map((day) => day.date)),
     analysisTypes: grouped(
       `SELECT json_extract(item, '$.typeLabel') AS label, COUNT(*) AS total
        FROM history WHERE type = 'analysis' GROUP BY label ORDER BY total DESC`
