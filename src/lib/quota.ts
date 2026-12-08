@@ -21,6 +21,7 @@ export const QUOTA_EVENT = "cegahscam:quota-change";
 
 export type Quota = {
   unlimited: boolean;
+  admin?: boolean;
   used: Record<QuotaKind, number>;
 };
 

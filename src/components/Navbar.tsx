@@ -18,6 +18,7 @@ const links = [
 const PROFILE_ICON = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0";
 const HISTORY_ICON = "M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4M12 7.5V12l3 2";
 const PACKAGE_ICON = "M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7ZM4 8.5l8 4.5 8-4.5M12 13v7";
+const ADMIN_ICON = "M4 20V10M10 20V4M16 20v-7M22 20H2";
 const LOGOUT_ICON = "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10";
 
 const accountLinks = [
@@ -25,6 +26,10 @@ const accountLinks = [
   { to: "/history", label: "Riwayat", icon: HISTORY_ICON },
   { to: "/premium", label: "Paket & kuota", icon: PACKAGE_ICON },
 ];
+
+// Menu pantauan hanya muncul untuk akun admin; server tetap memeriksa ulang.
+const menuFor = (admin?: boolean) =>
+  admin ? [...accountLinks, { to: "/admin", label: "Pantauan admin", icon: ADMIN_ICON }] : accountLinks;
 
 // Konfirmasi keluar memakai nama & foto akun, lalu pamit singkat setelah keluar.
 function useLogoutFlow() {
@@ -147,7 +152,7 @@ function ProfileMenu() {
           <div className="mx-2 h-px bg-[#B9C8DA]/50" />
 
           <div className="mt-1.5 flex flex-col gap-0.5">
-            {accountLinks.map((link) => (
+            {menuFor(quota?.admin).map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
@@ -316,7 +321,7 @@ export default function Navbar() {
                       </p>
                     </div>
                   </div>
-                  {accountLinks.map((link) => (
+                  {menuFor(quota?.admin).map((link) => (
                     <NavLink
                       key={link.to}
                       to={link.to}

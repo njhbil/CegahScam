@@ -5,6 +5,7 @@ import type { NextFunction, Request, Response } from "express";
 import cors from "cors";
 import multer from "multer";
 import accountRouter from "./routes/account.routes";
+import adminRouter from "./routes/admin.routes";
 import analysisRouter from "./routes/analysis.routes";
 import authRouter from "./routes/auth.routes";
 import emergencyRouter from "./routes/emergency.router";
@@ -50,6 +51,7 @@ const aiGuard = [requireAuth, aiPerMinute, aiDaily];
 // Routes
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 app.use("/api/auth", authRouter);
+app.use("/api/admin", requireAuth, adminRouter);
 app.use("/api/analysis", aiGuard, quotaGuard("analysis"), analysisRouter);
 app.use("/api/emergency", aiGuard, quotaGuard("emergency"), emergencyRouter);
 app.use("/api/support", supportRouter);

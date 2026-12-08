@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { isAdmin } from "../lib/admin";
 import type { User } from "../lib/auth";
 import { addHistory, importHistory, listHistory } from "../lib/history";
 import { FREE_LIMITS, isUnlimited, usedCount } from "../lib/quota";
@@ -10,6 +11,7 @@ router.get("/quota", (_req, res) => {
   const user = res.locals.user as User;
   res.json({
     unlimited: isUnlimited(user),
+    admin: isAdmin(user),
     limits: FREE_LIMITS,
     used: { analysis: usedCount(user.id, "analysis"), emergency: usedCount(user.id, "emergency") },
   });
