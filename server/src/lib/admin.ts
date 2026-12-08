@@ -140,7 +140,3 @@ export const userActivity = (userId: number) =>
         details: details(type, item),
       };
     });
-
-// Yang dihapus hanya riwayat. Akun dan hitungan kuota bulan ini tetap.
-export const deleteUserHistory = (userId: number) =>
-  Number(db.prepare("DELETE FROM history WHERE user_id = ?").run(userId).changes);

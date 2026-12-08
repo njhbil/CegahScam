@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
+import robotLaptop from "../assets/Robots/robot-laptop.webp";
 import AdminActivity from "../components/AdminActivity";
 import BackLink from "../components/BackLink";
+import Robot from "../components/Robot";
 import usePageTitle from "../hooks/usePageTitle";
 import { apiUrl } from "../lib/api";
 import { errorMessage, readApiResponse } from "../lib/apiResponse";
@@ -121,7 +123,7 @@ function Breakdown({ title, items }: { title: string; items: Group[] }) {
   );
 }
 
-function Accounts({ users, total, onChanged }: { users: Account[]; total: number; onChanged: () => void }) {
+function Accounts({ users, total }: { users: Account[]; total: number }) {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<number | null>(null);
   const shown = users.filter((user) => user.username.includes(query.trim().toLowerCase()));
@@ -189,7 +191,7 @@ function Accounts({ users, total, onChanged }: { users: Account[]; total: number
                 {openId !== null && openId === user.id && (
                   <tr>
                     <td colSpan={5} className="bg-[#F4F7FB] px-6 py-4">
-                      <AdminActivity userId={openId} username={user.username} onDeleted={onChanged} />
+                      <AdminActivity userId={openId} />
                     </td>
                   </tr>
                 )}
@@ -209,6 +211,7 @@ export default function Admin() {
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -216,6 +219,7 @@ export default function Admin() {
       // Server menjawab 404 untuk akun yang bukan admin.
       if (res.status === 404) return setDenied(true);
       setStats(await readApiResponse<Stats>(res));
+      setUpdatedAt(Date.now());
       setError("");
     } catch (problem) {
       setError(errorMessage(problem));
@@ -232,29 +236,72 @@ export default function Admin() {
 
   return (
     <main className="flex w-full flex-1 justify-center px-4 pb-16 pt-24 sm:pt-28">
-      <div className="relative w-full max-w-[1160px]">
-        <div className="mb-4 sm:absolute sm:left-0 sm:top-0 sm:mb-0">
-          <BackLink to="/" label="Beranda" />
-        </div>
-        <h1 className="text-center text-[26px] font-bold leading-tight text-[#446685] sm:text-[32px] lg:text-[40px]">
-          Pantauan
-        </h1>
-        <p className="mt-2 text-center text-sm text-[#3F4E5E] sm:text-[15px]">
-          Pemakaian CegahScam dari semua akun
-        </p>
-        <div className="mt-5 flex justify-center">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => {
-              setLoading(true);
-              void load();
-            }}
-            className="rounded-2xl bg-[#2b86c4] px-6 py-2.5 text-sm font-semibold text-white shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#47a8e4] hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#47a8e4]/25 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? "Memuat..." : "Muat ulang"}
-          </button>
-        </div>
+      <div className="w-full max-w-[1160px]">
+        <BackLink to="/" label="Beranda" />
+
+        <header className="mt-4 grid items-center gap-4 rounded-[32px] bg-white/50 px-6 py-8 shadow-md sm:rounded-[44px] sm:px-10 md:grid-cols-[minmax(0,1fr)_auto] md:gap-8 lg:px-16">
+          <div className="text-center md:text-left">
+            <h1 className="text-balance text-[32px] font-bold leading-[1.08] tracking-tight text-[#26384A] sm:text-[44px] lg:text-[52px]">
+              Radar{" "}
+              <span className="relative inline-block">
+                CegahScam
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 300 24"
+                  preserveAspectRatio="none"
+                  className="absolute -bottom-1 left-0 h-[0.3em] w-full overflow-visible"
+                >
+                  <path
+                    d="M4 16 C 60 4, 120 22, 180 10 S 270 8, 296 14"
+                    fill="none"
+                    stroke="#F59E0B"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            </h1>
+            <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-[#3F4E5E] sm:text-[17px] md:mx-0">
+              Siapa yang kita lindungi, apa yang mereka curigai, dan kapan mereka butuh pertolongan.
+            </p>
+            <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center md:justify-start">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setLoading(true);
+                  void load();
+                }}
+                className="flex items-center gap-2 rounded-2xl bg-[#2b86c4] px-6 py-3 text-[15px] font-semibold text-white shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#47a8e4] hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#47a8e4]/25 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6" />
+                </svg>
+                {loading ? "Memuat..." : "Perbarui data"}
+              </button>
+              {updatedAt && (
+                <p role="status" className="text-[13px] tabular-nums text-[#5B6B7B]">
+                  Diperbarui pukul {clock.format(updatedAt)} WIB
+                </p>
+              )}
+            </div>
+          </div>
+          <Robot
+            src={robotLaptop}
+            alt="Maskot CegahScam memantau lewat laptop"
+            motion="float"
+            className="order-first mx-auto h-40 w-auto object-contain sm:h-48 md:order-none md:h-60"
+          />
+        </header>
 
         {error && (
           <p role="alert" className="mt-5 rounded-2xl bg-[#FEE2E2] p-4 text-center text-sm text-[#B91C1C]">
@@ -288,7 +335,7 @@ export default function Admin() {
               />
             </div>
 
-            <Accounts users={stats.users} total={stats.totals.users} onChanged={() => void load()} />
+            <Accounts users={stats.users} total={stats.totals.users} />
 
             <p className="text-center text-[13px] leading-relaxed text-[#5B6B7B]">
               Angka analisis dan darurat dihitung dari riwayat yang tersimpan, paling banyak 50 per jenis untuk tiap
