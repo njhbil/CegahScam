@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { adminStats, isAdmin } from "../lib/admin";
+import { adminStats, deleteUserHistory, isAdmin, userActivity } from "../lib/admin";
 import type { User } from "../lib/auth";
 
 const router = Router();
@@ -13,6 +13,14 @@ router.use((_req, res, next) => {
 
 router.get("/stats", (_req, res) => {
   res.json(adminStats());
+});
+
+router.get("/users/:id/activity", (req, res) => {
+  res.json(userActivity(Number(req.params.id) || 0));
+});
+
+router.delete("/users/:id/history", (req, res) => {
+  res.json({ deleted: deleteUserHistory(Number(req.params.id) || 0) });
 });
 
 export default router;

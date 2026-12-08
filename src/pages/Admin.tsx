@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import AdminActivity from "../components/AdminActivity";
 import BackLink from "../components/BackLink";
 import usePageTitle from "../hooks/usePageTitle";
 import { apiUrl } from "../lib/api";
@@ -8,12 +9,15 @@ import NotFound from "./NotFound";
 type Group = { label: string; total: number };
 type Day = { date: string; analysis: number; emergency: number };
 type Account = {
+  id?: number;
   username: string;
   joined: string;
+  joinedAt?: number;
   google: boolean;
   analysis: number;
   emergency: number;
   lastActive: string | null;
+  lastActiveAt?: number | null;
 };
 type Stats = {
   totals: { users: number; newUsers: number; googleUsers: number; analysis: number; emergency: number };
@@ -30,6 +34,17 @@ const CARD = "rounded-[28px] bg-white/70 p-5 shadow-md sm:p-7";
 
 const formatDate = (value: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) =>
   new Intl.DateTimeFormat("id-ID", options).format(new Date(`${value}T00:00:00`));
+
+const clock = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+
+function Moment({ date, at }: { date: string; at?: number | null }) {
+  return (
+    <>
+      <span className="block">{formatDate(date)}</span>
+      {at && <span className="text-xs text-[#5B6B7B]">{clock.format(at)} WIB</span>}
+    </>
+  );
+}
 
 function Total({ label, value, note }: { label: string; value: number; note: string }) {
   return (
@@ -106,8 +121,9 @@ function Breakdown({ title, items }: { title: string; items: Group[] }) {
   );
 }
 
-function Accounts({ users, total }: { users: Account[]; total: number }) {
+function Accounts({ users, total, onChanged }: { users: Account[]; total: number; onChanged: () => void }) {
   const [query, setQuery] = useState("");
+  const [openId, setOpenId] = useState<number | null>(null);
   const shown = users.filter((user) => user.username.includes(query.trim().toLowerCase()));
 
   return (
@@ -116,7 +132,7 @@ function Accounts({ users, total }: { users: Account[]; total: number }) {
         <div>
           <h2 className="text-lg font-bold text-[#26384A]">Pengguna</h2>
           <p className="text-[13px] text-[#5B6B7B]">
-            {users.length < total ? `${users.length} akun terbaru dari ${total}` : `${total} akun, terbaru di atas`}
+            {users.length < total ? `${users.length} akun terbaru dari ${total}` : `${total} akun, terbaru di atas`}. Klik akun untuk melihat aktivitasnya.
           </p>
         </div>
         <input
@@ -148,18 +164,36 @@ function Accounts({ users, total }: { users: Account[]; total: number }) {
             </thead>
             <tbody className="divide-y divide-[#E3E9F1]">
               {shown.map((user) => (
-                <tr key={user.username} className="transition-colors hover:bg-[#F8FAFD]">
+                <Fragment key={user.username}>
+                <tr className="transition-colors hover:bg-[#F8FAFD]">
                   <td className="py-3 pl-6 pr-4">
-                    <span className="block font-semibold text-[#26384A]">{user.username}</span>
+                    <button
+                      type="button"
+                      aria-expanded={openId === user.id}
+                      onClick={() => setOpenId(openId === user.id ? null : (user.id ?? null))}
+                      className="block rounded text-left font-semibold text-[#26384A] underline decoration-[#ADCEFF] underline-offset-4 hover:text-[#2b86c4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#47a8e4]/60"
+                    >
+                      {user.username}
+                    </button>
                     <span className="text-xs text-[#5B6B7B]">{user.google ? "Google" : "Kata sandi"}</span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatDate(user.joined)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">
+                    <Moment date={user.joined} at={user.joinedAt} />
+                  </td>
                   <td className="px-4 py-3 text-right tabular-nums">{user.analysis}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{user.emergency}</td>
                   <td className="whitespace-nowrap py-3 pl-4 pr-6 tabular-nums">
-                    {user.lastActive ? formatDate(user.lastActive) : "Belum pernah"}
+                    {user.lastActive ? <Moment date={user.lastActive} at={user.lastActiveAt} /> : "Belum pernah"}
                   </td>
                 </tr>
+                {openId !== null && openId === user.id && (
+                  <tr>
+                    <td colSpan={5} className="bg-[#F4F7FB] px-6 py-4">
+                      <AdminActivity userId={openId} username={user.username} onDeleted={onChanged} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -254,11 +288,12 @@ export default function Admin() {
               />
             </div>
 
-            <Accounts users={stats.users} total={stats.totals.users} />
+            <Accounts users={stats.users} total={stats.totals.users} onChanged={() => void load()} />
 
             <p className="text-center text-[13px] leading-relaxed text-[#5B6B7B]">
               Angka analisis dan darurat dihitung dari riwayat yang tersimpan, paling banyak 50 per jenis untuk tiap
-              akun. Akun yang sudah dihapus tidak ikut dihitung. Isi pesan dan laporan pengguna tidak ditampilkan.
+              akun. Akun yang sudah dihapus tidak ikut dihitung. Isi riwayat adalah data pribadi pengguna, jadi buka
+              seperlunya dan jangan disebarkan.
             </p>
           </div>
         )}

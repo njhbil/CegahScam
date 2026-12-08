@@ -13,7 +13,7 @@ export type LegalSection = {
   blocks: LegalBlock[];
 };
 
-export const LEGAL_UPDATED = "25 November 2026";
+export const LEGAL_UPDATED = "8 Desember 2026";
 export const LEGAL_STATUS = "Draf, belum final";
 export const LEGAL_CONTACT = "[Email resmi CegahScam]";
 
@@ -232,6 +232,7 @@ export const privacySections: LegalSection[] = [
           "Masuk: saat kamu mendaftar, mengubah profil, atau mengirim sesuatu lewat layanan.",
           "Diolah: yang kamu kirim dianalisis untuk menghasilkan skor risiko dan langkah penanganan. Sebagian pengolahan memakai layanan pihak ketiga, seperti penyedia AI dan layanan pengecekan nomor.",
           "Disimpan: data akun (username atau email, serta hash kata sandi atau ID akun Google) disimpan di server CegahScam. Riwayat analisis dan isi laporan juga disimpan di server, terhubung ke akunmu, supaya bisa dibuka dari perangkat mana pun. Data profil dan foto bukti laporan darurat disimpan di perangkatmu.",
+          "Dilihat tim: admin CegahScam bisa melihat data akun serta isi riwayat analisis dan laporanmu, untuk memantau layanan dan menangani masalah. Deretan angka panjang seperti nomor rekening, NIK, atau telepon disamarkan.",
           "Dibagikan: hanya seperlunya ke penyedia infrastruktur dan layanan pendukung, atau kalau hukum mewajibkan.",
           "Dihapus: mengikuti aturan lama penyimpanan di bagian berikutnya.",
         ],
