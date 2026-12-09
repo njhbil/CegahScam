@@ -346,6 +346,7 @@ export default function Financial() {
             <input
               type="date"
               name="tanggalKejadian"
+              aria-label="Tanggal kejadian"
               lang="id-ID"
               className="form-input max-w-[220px]"
               defaultValue={draft?.tanggalKejadian ?? ""}
@@ -510,6 +511,7 @@ export default function Financial() {
             <input
               type="number"
               min={0}
+              aria-label="Nominal kerugian dalam rupiah"
               placeholder="Contoh : Rp 50.000.000"
               className="form-input"
               defaultValue={draft?.nominalKerugian ?? ""}
@@ -529,6 +531,7 @@ export default function Financial() {
             <textarea
               maxLength={10000}
               rows={4}
+              aria-label="Detail kronologi"
               placeholder="Contoh : waktu itu ketika saya ...."
               className="form-input min-h-[110px] resize-y leading-relaxed"
               defaultValue={draft?.detailKronologi ?? ""}

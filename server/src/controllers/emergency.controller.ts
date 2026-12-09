@@ -41,6 +41,7 @@ export const reportFinancial = async (req: Request, res: Response) => {
     }
     const tooLong = findTooLong([
         ["Bank/dompet digital", jenisBank, 100],
+        ["Tanggal kejadian", tanggalKejadian, 40],
         ["Kanal media", kanalMedia, 100],
         ["Tujuan transaksi", tujuanTransaksi, 1_000],
         ["Nomor rekening", nomorRekening, 50],
@@ -135,6 +136,7 @@ export const reportData = async (req: Request, res: Response) => {
 
     const tooLong = findTooLong([
         ["Jenis data", jenisData, 1_000],
+        ["Tanggal kejadian", tanggalKejadian, 40],
         ["Kanal media", kanalMedia, 100],
         ["Tindakan pelaku", tindakanPelaku, 1_000],
         ["Status akses", statusAkses, 100],

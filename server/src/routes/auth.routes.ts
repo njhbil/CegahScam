@@ -15,9 +15,10 @@ const router = Router();
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const TOO_MANY = "Terlalu banyak percobaan. Coba lagi dalam 15 menit.";
 
+// Longgar karena satu Wi-Fi kampus berbagi satu IP; tebakan kata sandi dibatasi per akun di bawah.
 const perIp = rateLimit({
   windowMs: FIFTEEN_MINUTES,
-  max: 30,
+  max: Number(process.env.AUTH_IP_LIMIT || 150),
   message: TOO_MANY,
   key: (req) => req.ip ?? "",
 });

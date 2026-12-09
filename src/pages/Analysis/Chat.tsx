@@ -139,6 +139,7 @@ export default function Chat() {
             </legend>
             <textarea
               name="chat-message"
+              aria-label="Pesan yang mau dicek"
               maxLength={10000}
               rows={4}
               placeholder="Masukan Pesan"

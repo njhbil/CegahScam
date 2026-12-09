@@ -24,11 +24,11 @@ const RISK_LEVELS: Record<RiskLevel, RiskInfo> = {
   low: {
     label: "Risiko Rendah",
     summary:
-      "Nomor yang kamu masukkan memiliki sedikit indikasi mencurigakan, tetapi belum menunjukkan tanda-tanda yang kuat.",
+      "Pesan yang kamu masukkan memiliki sedikit indikasi mencurigakan, tetapi belum menunjukkan tanda-tanda yang kuat.",
     reasons: [
       "Tidak ditemukan pola kata seperti “menang undian”, “OTP”, atau permintaan data pribadi.",
-      "Nomor bukan merupakan kontak kantor resmi yang sering dipakai penipu.",
-      "Tidak terdapat indikasi link aneh, atau nomor yang mengarah ke situs mencurigakan atau modus penipuan.",
+      "Tidak ada desakan atau ancaman agar kamu segera bertindak.",
+      "Tidak ada tautan aneh yang mengarah ke situs mencurigakan.",
     ],
     gaugeColors: ["#A5C6FF", "#3385FF"],
     iconBg: "bg-[#FFF7E8]",
@@ -98,7 +98,6 @@ export default function ResultChat() {
 
   const skor = data?.risk_score ?? 0;
   const risk = RISK_LEVELS[riskLevel(data?.risk_category, skor)];
-  const ringkasan = data?.reasons?.length ? data.reasons.join(" ") : risk.summary;
   const alasan = data?.reasons?.length ? data.reasons : risk.reasons;
   const levelName = risk.label.replace("Risiko ", "");
   const rekomendasi = data?.recommendations ?? [];
@@ -191,7 +190,7 @@ export default function ResultChat() {
                   {risk.label}
                 </h2>
                 <p className="max-w-130 text-[14px] leading-relaxed text-[#5B6B7C]">
-                  {ringkasan}
+                  {risk.summary}
                 </p>
                 {scamType && (
                   <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#EAF3FF] px-3 py-1 text-[12px] font-semibold text-[#1E5AA8]">

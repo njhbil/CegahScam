@@ -351,6 +351,7 @@ export default function DataBreach() {
             <input
               type="date"
               name="tanggalKejadian"
+              aria-label="Tanggal kejadian"
               lang="id-ID"
               className="form-input max-w-[220px]"
               value={tanggalKejadian}
@@ -555,6 +556,7 @@ export default function DataBreach() {
             <textarea
               maxLength={10000}
               rows={4}
+              aria-label="Detail kronologi"
               placeholder="Contoh : waktu itu ketika saya ...."
               className="form-input min-h-[110px] resize-y leading-relaxed"
               value={detailKronologi}
@@ -571,7 +573,6 @@ export default function DataBreach() {
             </legend>
             <div className="form-choices">
               <label className="form-choice"
-                htmlFor="bisaAkses"
               >
                 <input
                   type="radio"
@@ -584,7 +585,6 @@ export default function DataBreach() {
                 Masih Bisa diakses
               </label>
               <label className="form-choice"
-                htmlFor="tidakBisaAkses"
               >
                 <input
                   type="radio"
@@ -597,7 +597,6 @@ export default function DataBreach() {
                 Tidak bisa diakses
               </label>
               <label className="form-choice"
-                htmlFor="diketahuiLain"
               > 
                 <input
                   type="radio"
@@ -610,7 +609,6 @@ export default function DataBreach() {
                 Diketahui pihak lain
               </label>
               <label className="form-choice"
-                htmlFor="tidakTahu"
               >
                 <input
                   type="radio"

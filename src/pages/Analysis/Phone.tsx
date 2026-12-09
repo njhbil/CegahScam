@@ -146,6 +146,7 @@ export default function Phone() {
               type="tel"
               inputMode="tel"
               name="nomorTelepon"
+              aria-label="Nomor telepon"
               placeholder="Contoh: 081234567890"
               className="form-input"
               value={nomorTelp}
